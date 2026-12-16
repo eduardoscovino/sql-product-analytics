@@ -7,6 +7,7 @@ A weekly series of hands-on SQL cases for product analytics. Each week has one b
 | Week | Theme | Play | Source |
 |------|-------|------|--------|
 | 01 | The Signup Funnel: traffic, channel quality, onboarding impact, goal tracking | [Open ▶](https://eduardoscovino.github.io/sql-product-analytics/week-01/) | [`docs/week-01`](docs/week-01/) |
+| 02 | Orders & Repeat Customers: real revenue, coupon cost, channel value, menu cleanup, repeat rate, time to 2nd order | [Open ▶](https://eduardoscovino.github.io/sql-product-analytics/week-02/) | [`docs/week-02`](docs/week-02/) |
 
 ## Repository layout
 

@@ -1,0 +1,30 @@
+item_id,item_name,category,price,added_at
+1,Salmon combo (16 pcs),sushi,69.90,2026-01-10
+2,Hot roll (10 pcs),sushi,34.90,2026-01-10
+3,Philadelphia uramaki (8 pcs),sushi,32.90,2026-01-10
+4,Salmon temaki,sushi,29.90,2026-01-10
+5,Sashimi mix (15 pcs),sushi,74.90,2026-01-10
+6,Natto temaki,sushi,27.90,2026-03-02
+7,Chicken yakisoba,wok,39.90,2026-01-10
+8,Pad thai,wok,44.90,2026-01-10
+9,Shrimp fried rice,wok,46.90,2026-01-10
+10,Kung pao chicken,wok,38.90,2026-01-10
+11,Pork belly bao (2 pcs),bao,26.90,2026-01-10
+12,Mushroom bao (2 pcs),bao,24.90,2026-01-10
+13,Salmon poke,poke,42.90,2026-01-10
+14,Tofu poke,poke,36.90,2026-01-10
+15,Tonkotsu ramen,ramen,49.90,2026-10-15
+16,Shoyu ramen,ramen,44.90,2026-10-15
+17,Spicy miso ramen,ramen,47.90,2026-10-15
+18,Veggie ramen,ramen,42.90,2026-10-15
+19,Gyoza (6 pcs),starters,24.90,2026-01-10
+20,Spring rolls (4 pcs),starters,19.90,2026-01-10
+21,Edamame,starters,16.90,2026-01-10
+22,Sunomono salad,starters,15.90,2026-01-10
+23,Mochi (3 pcs),desserts,18.90,2026-01-10
+24,Banana spring rolls,desserts,17.90,2026-01-10
+25,Black sesame ice cream,desserts,16.90,2026-05-04
+26,Matcha tiramisu,desserts,22.90,2026-11-30
+27,Lychee iced tea,drinks,12.90,2026-01-10
+28,Soda (can),drinks,7.90,2026-01-10
+29,Ramune,drinks,14.90,2026-01-10

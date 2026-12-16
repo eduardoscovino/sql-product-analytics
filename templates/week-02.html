@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL for Product Analytics · Week 2 · Repeat Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e2dc;
+    --accent:#1f6f5c; --accent-soft:#e3f0ec; --err:#b3261e; --code-bg:#1e2124; --code-ink:#e6e6e3; --chip:#efede8;
+    --l1:#2f7d4f; --l2:#2f6690; --l3:#7a4fa3; --l4:#b0413e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+  a{color:var(--accent)}
+  code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--chip);padding:1px 5px;border-radius:4px}
+  .wrap{max-width:1260px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .kicker a{color:inherit;text-decoration:none}
+  h1{font-size:30px;line-height:1.15;margin:6px 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:720px;margin:0}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+  .lang button{border:0;background:none;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+  .lang button.on{background:var(--ink);color:var(--bg)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"intro ide" "qs ide";gap:0 20px;align-items:start}
+  .intro{grid-area:intro} .qs{grid-area:qs} .ide{grid-area:ide;position:sticky;top:14px;align-self:start}
+  @media (max-width:980px){
+    .grid{grid-template-columns:1fr;grid-template-areas:"intro" "ide" "qs"}
+    .ide{position:static;margin-bottom:16px}
+    textarea#editor{min-height:200px}
+  }
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 10px}
+  .card p{margin:0 0 10px} .card p:last-child{margin-bottom:0}
+  .funnel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+  .funnel span.step{background:var(--accent-soft);color:var(--accent);padding:4px 9px;border-radius:6px}
+  .funnel span.arrow{color:var(--muted)}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+  .meta b{color:var(--ink);font-weight:600}
+  .howto{background:var(--accent-soft);border-radius:10px;padding:12px 14px;font-size:14px;margin-top:12px}
+  .howto ol{margin:4px 0 0;padding-left:20px}
+  table.schema{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}
+  table.schema caption{text-align:left;font-weight:600;font-family:'JetBrains Mono',monospace;padding:4px 0 6px;font-size:13.5px}
+  table.schema td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+  table.schema td:first-child{font-family:'JetBrains Mono',monospace;white-space:nowrap;width:1%}
+  table.schema td:nth-child(2){color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap;width:1%}
+
+  .level{display:flex;align-items:center;gap:10px;margin:26px 2px 10px}
+  .level h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .level .rule{flex:1;height:1px;background:var(--line)}
+  .q{border-left:4px solid var(--line)}
+  .q.l1{border-left-color:var(--l1)} .q.l2{border-left-color:var(--l2)} .q.l3{border-left-color:var(--l3)} .q.l4{border-left-color:var(--l4)}
+  .qhead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .qnum{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:13px;color:#fff;border-radius:6px;padding:2px 7px}
+  .l1 .qnum{background:var(--l1)} .l2 .qnum{background:var(--l2)} .l3 .qnum{background:var(--l3)} .l4 .qnum{background:var(--l4)}
+  .qhead h4{margin:0;font-size:16px}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
+  .chips span{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  .biz{background:var(--bg);border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:10px}
+  .biz b{color:var(--accent)}
+  details{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--muted)}
+  summary:hover{color:var(--ink)}
+  details .inner{padding-top:8px;font-size:14px}
+  details.sol summary{color:var(--accent)}
+  .locked{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:13.5px;font-weight:600;color:var(--muted)}
+  pre.sql{background:var(--code-bg);color:var(--code-ink);padding:12px 14px;border-radius:8px;overflow:auto;font:12.5px/1.5 'JetBrains Mono',monospace;margin:8px 0}
+  .btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:6px 12px;cursor:pointer;color:var(--ink)}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .takeaway{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-top:10px}
+  .takeaway ul{margin:6px 0 0;padding-left:18px}
+
+  .ide .card{padding:0;overflow:hidden}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .toolbar .status{margin-left:auto;font-size:12.5px;color:var(--muted)}
+  .toolbar .status.ok{color:var(--accent)}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12.5px;align-items:center}
+  .quick .btn{padding:3px 9px;font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:500}
+  /* Editor = transparent textarea on top of a syntax-highlighted <pre> that mirrors its text */
+  .editor-wrap{position:relative;background:var(--code-bg)}
+  .editor-wrap pre, textarea#editor{margin:0;border:0;padding:14px 16px;font:13px/1.55 'JetBrains Mono',monospace;tab-size:2;white-space:pre;letter-spacing:0;font-variant-ligatures:none}
+  .editor-wrap pre{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--code-ink);padding-right:40px;padding-bottom:40px} /* extra room = textarea scrollbars, keeps scroll in sync */
+  textarea#editor{position:relative;display:block;width:100%;min-height:300px;resize:vertical;outline:0;background:transparent;color:transparent;caret-color:#fff;overflow:auto}
+  textarea#editor::selection{background:rgba(120,170,255,.35)}
+  /* SQL palette (code background is dark in both themes) */
+  .tk-kw{color:#7fb5ff} .tk-fn{color:#e5c07b} .tk-str{color:#98c379} .tk-num{color:#d19a66}
+  .tk-com{color:#7f868f;font-style:italic} .tk-op{color:#56b6c2} .tk-id{color:#e8a0bf} .tk-p{color:#9aa0a6}
+  .results{max-height:400px;overflow:auto}
+  .results table{border-collapse:collapse;width:100%;font:12.5px/1.4 'JetBrains Mono',monospace}
+  .results th{position:sticky;top:0;background:var(--panel);text-align:left;border-bottom:2px solid var(--ink);padding:7px 10px;white-space:nowrap}
+  .results td{border-bottom:1px solid var(--line);padding:5px 10px;white-space:nowrap}
+  .results td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .results td.null{color:var(--muted);font-style:italic}
+  .results .empty,.results .error{padding:16px;font-size:13.5px;color:var(--muted)}
+  .results .error{color:var(--err);font-family:'JetBrains Mono',monospace;white-space:pre-wrap}
+  .resmeta{padding:7px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);display:flex;justify-content:space-between}
+  .kbd{font-family:'JetBrains Mono',monospace;font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel)}
+  footer{margin-top:28px;color:var(--muted);font-size:12.5px;text-align:center}
+  footer a{color:inherit}
+  [data-lang-only]{display:none}
+  html[lang="en"] [data-lang-only="en"], html[lang="pt"] [data-lang-only="pt"]{display:revert}
+
+  html[data-theme="dark"]{
+    --bg:#141516; --panel:#1d1f21; --ink:#e8e6e1; --muted:#9a988f; --line:#2f3235;
+    --accent:#4fb393; --accent-soft:#1c3029; --err:#ff8a80; --code-bg:#0f1011; --code-ink:#e6e6e3; --chip:#2a2c2f;
+    --l1:#5cb87f; --l2:#5b9bd0; --l3:#a983d1; --l4:#e0706b;
+    color-scheme:dark;
+  }
+  html[data-theme="dark"] .qnum, html[data-theme="dark"] .btn.primary{color:#0f1011}
+  .theme{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);width:34px;height:34px;cursor:pointer;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .theme:hover{border-color:var(--ink)}
+  .controls{display:flex;gap:8px;align-items:center}
+
+  /* top bar: back to all cases (left) + theme/lang (right) */
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+  .back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;padding:7px 14px 7px 11px;transition:border-color .15s}
+  .back:hover{border-color:var(--ink)}
+  .back span[aria-hidden]{font-size:15px;line-height:1}
+  /* hero: title on the left, case banner on the right */
+  header.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:28px}
+  .banner{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel);aspect-ratio:16/9;box-shadow:0 6px 24px rgba(30,20,80,.08)}
+  .banner img{display:block;width:100%;height:100%;object-fit:cover}
+  @media (max-width:760px){ header.hero{grid-template-columns:1fr;gap:16px} .banner{order:-1} }
+</style>
+<script>
+  (function(){ var t; try { t = localStorage.getItem('sqlpa-theme'); } catch(e) {}
+    if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); })();
+</script>
+
+</head>
+<body>
+<div class="wrap">
+  <nav class="topbar">
+    <a class="back" id="back" href="../"><span aria-hidden="true">←</span><span data-i18n="back"></span></a>
+    <div class="controls"><button class="theme" id="theme" type="button"></button><div class="lang" role="group" aria-label="Language">
+      <button data-setlang="pt">PT</button>
+      <button data-setlang="en">EN</button>
+    </div></div>
+  </nav>
+  <header class="hero">
+    <div>
+      <div class="kicker"><a href="../" data-i18n="kicker"></a></div>
+      <h1 data-i18n="title"></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+    </div>
+    <figure class="banner"><img id="banner" src="../pictures/week-02-kumo.webp" width="1200" height="675" alt=""></figure>
+  </header>
+
+  <div class="grid">
+    <div class="intro">
+      <section class="card">
+        <h2 data-i18n="caseTitle"></h2>
+        <div data-lang-only="en">
+          <p><b>Kumo Kitchen</b> is a (fictional) pan-Asian, delivery-only kitchen in São Paulo: sushi, wok, bao, poke and, since October, ramen. To stop paying marketplace commissions, it launched <b>its own ordering app on September 1, 2026</b>.</p>
+          <p>Three months later the app is growing, but so are the opinions. Marketing wants more influencers and a permanent <b>WELCOME30</b> coupon, the chef wants to trim the menu, Finance doesn't trust the revenue number and CRM wants to know when to nudge customers. You have the answers in 8 queries.</p>
+        </div>
+        <div data-lang-only="pt">
+          <p>A <b>Kumo Kitchen</b> é uma cozinha (fictícia) pan-asiática, só de delivery, em São Paulo: sushi, wok, bao, poke e, desde outubro, lámen. Para parar de pagar comissão aos marketplaces, ela lançou <b>seu próprio app de pedidos em 1º de setembro de 2026</b>.</p>
+          <p>Três meses depois o app está crescendo, e as opiniões também. O Marketing quer mais influenciadores e um cupom <b>WELCOME30</b> permanente, o chef quer enxugar o cardápio, o Financeiro não confia no número de faturamento e o CRM quer saber quando lembrar os clientes. Você tem as respostas em 8 consultas.</p>
+        </div>
+        <div data-lang-only="en">
+          <div class="funnel">
+            <span class="step">Sep 1 · app launch</span><span class="arrow">→</span>
+            <span class="step">Oct 1 · WELCOME30 + influencers</span><span class="arrow">→</span>
+            <span class="step">Oct 15 · ramen line</span>
+          </div>
+        </div>
+        <div data-lang-only="pt">
+          <div class="funnel">
+            <span class="step">1/set · lançamento do app</span><span class="arrow">→</span>
+            <span class="step">1/out · WELCOME30 + influenciadores</span><span class="arrow">→</span>
+            <span class="step">15/out · linha de lámen</span>
+          </div>
+        </div>
+        <div class="meta">
+          <span><span data-i18n="period"></span> <b>2026-09-01 → 2026-11-30</b></span>
+          <span><span data-i18n="engine"></span> <b>DuckDB</b></span>
+        </div>
+        <div class="howto">
+          <b data-i18n="howtoTitle"></b>
+          <ol data-lang-only="en">
+            <li>Click a table name above the editor (<b>customers</b>, <b>orders</b>…) to see what the data looks like.</li>
+            <li>Write your query and press <b>Run</b> (or Ctrl/⌘ + Enter).</li>
+            <li class="sol-on">Stuck? Open the <b>hint</b>. Done? Compare with the <b>solution</b>.</li>
+            <li class="sol-off">Stuck? Open the <b>hint</b>. Solutions come out next week.</li>
+          </ol>
+          <ol data-lang-only="pt">
+            <li>Clique no nome de uma tabela acima do editor (<b>customers</b>, <b>orders</b>…) para ver como são os dados.</li>
+            <li>Escreva sua consulta e clique em <b>Executar</b> (ou Ctrl/⌘ + Enter).</li>
+            <li class="sol-on">Travou? Abra a <b>dica</b>. Terminou? Compare com a <b>solução</b>.</li>
+            <li class="sol-off">Travou? Abra a <b>dica</b>. As soluções saem na semana que vem.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="schemaTitle"></h2>
+        <table class="schema">
+          <caption>customers <span style="color:var(--muted);font-weight:400" data-i18n="customersDesc"></span></caption>
+          <tr><td>customer_id</td><td>INTEGER</td><td data-i18n="c_customer_id"></td></tr>
+          <tr><td>signup_at</td><td>TIMESTAMP</td><td data-i18n="c_signup_at"></td></tr>
+          <tr><td>acquisition_channel</td><td>VARCHAR</td><td>organic · instagram_ads · influencer · referral</td></tr>
+          <tr><td>platform</td><td>VARCHAR</td><td>android · ios</td></tr>
+        </table>
+        <table class="schema">
+          <caption>orders <span style="color:var(--muted);font-weight:400" data-i18n="ordersDesc"></span></caption>
+          <tr><td>order_id</td><td>INTEGER</td><td data-i18n="c_order_id"></td></tr>
+          <tr><td>customer_id</td><td>INTEGER</td><td data-i18n="c_fk_customer"></td></tr>
+          <tr><td>ordered_at</td><td>TIMESTAMP</td><td data-i18n="c_ordered_at"></td></tr>
+          <tr><td>status</td><td>VARCHAR</td><td>delivered · cancelled</td></tr>
+          <tr><td>coupon_code</td><td>VARCHAR</td><td data-i18n="c_coupon"></td></tr>
+          <tr><td>subtotal</td><td>DECIMAL</td><td data-i18n="c_subtotal"></td></tr>
+          <tr><td>discount</td><td>DECIMAL</td><td data-i18n="c_discount"></td></tr>
+        </table>
+        <table class="schema">
+          <caption>order_items <span style="color:var(--muted);font-weight:400" data-i18n="itemsDesc"></span></caption>
+          <tr><td>order_id</td><td>INTEGER</td><td data-i18n="c_fk_order"></td></tr>
+          <tr><td>item_id</td><td>INTEGER</td><td data-i18n="c_fk_item"></td></tr>
+          <tr><td>quantity</td><td>INTEGER</td><td data-i18n="c_quantity"></td></tr>
+          <tr><td>unit_price</td><td>DECIMAL</td><td data-i18n="c_unit_price"></td></tr>
+        </table>
+        <table class="schema">
+          <caption>menu <span style="color:var(--muted);font-weight:400" data-i18n="menuDesc"></span></caption>
+          <tr><td>item_id</td><td>INTEGER</td><td data-i18n="c_item_id"></td></tr>
+          <tr><td>item_name</td><td>VARCHAR</td><td data-i18n="c_item_name"></td></tr>
+          <tr><td>category</td><td>VARCHAR</td><td>sushi · wok · bao · poke · ramen · starters · desserts · drinks</td></tr>
+          <tr><td>price</td><td>DECIMAL</td><td data-i18n="c_price"></td></tr>
+          <tr><td>added_at</td><td>DATE</td><td data-i18n="c_added_at"></td></tr>
+        </table>
+      </section>
+    </div>
+
+    <div class="ide">
+      <section class="card">
+        <div class="toolbar">
+          <button class="btn primary" id="run" disabled data-i18n="run"></button>
+          <button class="btn" id="reset" data-i18n="reset"></button>
+          <span style="font-size:12px;color:var(--muted)"><span class="kbd">Ctrl</span>/<span class="kbd">⌘</span> + <span class="kbd">Enter</span></span>
+          <span class="status" id="status"></span>
+        </div>
+        <div class="quick">
+          <span data-i18n="preview" style="color:var(--muted)"></span>
+          <button class="btn" data-quick="SELECT * FROM customers LIMIT 10;">customers</button>
+          <button class="btn" data-quick="SELECT * FROM orders LIMIT 10;">orders</button>
+          <button class="btn" data-quick="SELECT * FROM order_items LIMIT 10;">order_items</button>
+          <button class="btn" data-quick="SELECT * FROM menu;">menu</button>
+        </div>
+        <div class="editor-wrap">
+          <pre id="hl" aria-hidden="true"></pre>
+          <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="SQL editor"></textarea>
+        </div>
+        <div class="results" id="results"></div>
+        <div class="resmeta"><span id="rowcount"></span><span id="timing"></span></div>
+      </section>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 4px 16px" data-i18n="privacy"></p>
+    </div>
+
+    <div class="qs" id="questions"></div>
+  </div>
+
+  <footer><span data-i18n="footer"></span> · <span data-i18n="createdBy"></span> <a href="https://www.linkedin.com/in/eduardo-scovino/" target="_blank" rel="noopener">Eduardo Scovino</a></footer>
+</div>
+
+<script>
+// Both null until released (python build.py NN --solutions). Source: solutions/ (gitignored).
+const SOL = __SOLUTIONS__;
+const TAKE = __TAKEAWAYS__;
+document.querySelectorAll(SOL ? '.sol-off' : '.sol-on').forEach(el => el.remove());
+
+const LEVELS = {
+  l1:{pt:"Nível 1 · Agregações", en:"Level 1 · Aggregations"},
+  l2:{pt:"Nível 2 · JOINs com agregação", en:"Level 2 · JOINs with aggregation"},
+  l3:{pt:"Nível 3 · Subconsultas", en:"Level 3 · Subqueries"},
+  l4:{pt:"Nível 4 · Funções de janela", en:"Level 4 · Window functions"}
+};
+
+const Q = [
+ {lvl:"l1", chips:["COUNT(*)","SUM()","GROUP BY"],
+  title:{en:"What's our real revenue?", pt:"Qual é o nosso faturamento de verdade?"},
+  ask:{en:"For each order <code>status</code>, show the number of orders and the revenue (<code>subtotal - discount</code>).",
+       pt:"Para cada <code>status</code> de pedido, mostre o número de pedidos e o faturamento (<code>subtotal - discount</code>)."},
+  biz:{en:"The founder's investor update says the app sold <b>R$ 540k</b> in its first three months. The accountant says the bank account shows less. Who's right?",
+       pt:"O update da fundadora para os investidores diz que o app vendeu <b>R$ 540 mil</b> nos três primeiros meses. O contador diz que a conta do banco mostra menos. Quem está certo?"},
+  hint:{en:"Everything is in the <code>orders</code> table. <code>GROUP BY status</code>, then <code>COUNT(*)</code> and <code>SUM(subtotal - discount)</code>. Yes, you can do math inside a <code>SUM</code>.",
+        pt:"Tudo está na tabela <code>orders</code>. <code>GROUP BY status</code>, depois <code>COUNT(*)</code> e <code>SUM(subtotal - discount)</code>. Sim, dá para fazer conta dentro do <code>SUM</code>."}},
+ {lvl:"l1", chips:["COUNT(DISTINCT)","NULL","WHERE"],
+  title:{en:"Is the coupon working as designed?", pt:"O cupom está funcionando como deveria?"},
+  ask:{en:"Considering only <b>delivered</b> orders, for each <code>coupon_code</code> show the number of orders, unique customers and the total discount given. What does the row with <code>NULL</code> mean?",
+       pt:"Considerando só pedidos <b>entregues</b>, para cada <code>coupon_code</code> mostre o número de pedidos, clientes únicos e o desconto total concedido. O que significa a linha com <code>NULL</code>?"},
+  biz:{en:"Finance wants to know how much the coupons cost. And <b>WELCOME30</b> was meant to be \"30% off your <i>first</i> order\": one use per customer.",
+       pt:"O Financeiro quer saber quanto os cupons custaram. E o <b>WELCOME30</b> deveria ser \"30% off no <i>primeiro</i> pedido\": um uso por cliente."},
+  hint:{en:"Filter with <code>WHERE status = 'delivered'</code> and <code>GROUP BY coupon_code</code>. Put <code>COUNT(*)</code> next to <code>COUNT(DISTINCT customer_id)</code>: if each customer uses a coupon only once, the two numbers are equal. Orders without a coupon have an empty <code>coupon_code</code> (<code>NULL</code>), and <code>GROUP BY</code> puts them all in one row.",
+        pt:"Filtre com <code>WHERE status = 'delivered'</code> e <code>GROUP BY coupon_code</code>. Coloque <code>COUNT(*)</code> ao lado de <code>COUNT(DISTINCT customer_id)</code>: se cada cliente usa o cupom uma vez só, os dois números são iguais. Pedidos sem cupom têm <code>coupon_code</code> vazio (<code>NULL</code>), e o <code>GROUP BY</code> junta todos numa linha."}},
+ {lvl:"l2", chips:["JOIN × 2","SUM(a * b)","GROUP BY"],
+  title:{en:"Did the ramen line earn its place?", pt:"A linha de lámen conquistou seu lugar?"},
+  ask:{en:"For delivered orders placed in November (from <code>2026-11-01</code>), show by menu <code>category</code> the items sold (sum of <code>quantity</code>) and gross sales (<code>quantity × unit_price</code>), largest first.",
+       pt:"Para pedidos entregues feitos em novembro (a partir de <code>2026-11-01</code>), mostre por <code>category</code> do cardápio os itens vendidos (soma de <code>quantity</code>) e as vendas brutas (<code>quantity × unit_price</code>), do maior para o menor."},
+  biz:{en:"The chef launched 4 ramen dishes on October 15, and space in the kitchen is tight. In its first full month, where does ramen rank?",
+       pt:"O chef lançou 4 lámens em 15 de outubro, e o espaço na cozinha é apertado. No primeiro mês cheio, em que posição o lámen ficou?"},
+  hint:{en:"The items are in <code>order_items</code>, the category in <code>menu</code>, and the status and date in <code>orders</code>. Chain two JOINs: <code>FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN menu m ON m.item_id = oi.item_id</code>. Then filter status and date in the <code>WHERE</code> and use <code>SUM(oi.quantity * oi.unit_price)</code>. Cancelled orders also have rows in <code>order_items</code>, so the status filter matters.",
+        pt:"Os itens estão em <code>order_items</code>, a categoria em <code>menu</code>, e o status e a data em <code>orders</code>. Encadeie dois JOINs: <code>FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN menu m ON m.item_id = oi.item_id</code>. Depois filtre status e data no <code>WHERE</code> e use <code>SUM(oi.quantity * oi.unit_price)</code>. Pedidos cancelados também têm linhas em <code>order_items</code>, então o filtro de status importa."}},
+ {lvl:"l2", chips:["LEFT JOIN","ON vs WHERE","SUM / COUNT"],
+  title:{en:"Should we double the influencer budget?", pt:"Devemos dobrar a verba de influenciadores?"},
+  ask:{en:"For customers who signed up in <b>October 2026</b>, show by <code>acquisition_channel</code>: customers, delivered orders, revenue and <b>revenue per customer</b>.",
+       pt:"Para os clientes que se cadastraram em <b>outubro de 2026</b>, mostre por <code>acquisition_channel</code>: clientes, pedidos entregues, faturamento e <b>faturamento por cliente</b>."},
+  biz:{en:"In October, influencers brought more new customers than any other channel. Marketing wants to double the budget. But do those customers actually spend?",
+       pt:"Em outubro, os influenciadores trouxeram mais clientes novos que qualquer outro canal. O Marketing quer dobrar a verba. Mas esses clientes gastam de verdade?"},
+  hint:{en:"Start from <code>customers</code> and <code>LEFT JOIN orders</code> with <code>o.status = 'delivered'</code> in the <code>ON</code>, so customers who never ordered stay in (they count in the denominator!). Filter the signup month in the <code>WHERE</code>: <code>c.signup_at &gt;= '2026-10-01' AND c.signup_at &lt; '2026-11-01'</code>. Revenue per customer = <code>SUM(o.subtotal - o.discount) / COUNT(DISTINCT c.customer_id)</code>. <b>Why only October?</b> So every channel has had roughly the same time to order.",
+        pt:"Comece por <code>customers</code> e faça <code>LEFT JOIN orders</code> com <code>o.status = 'delivered'</code> no <code>ON</code>, para que quem nunca pediu continue no resultado (eles contam no denominador!). Filtre o mês do cadastro no <code>WHERE</code>: <code>c.signup_at &gt;= '2026-10-01' AND c.signup_at &lt; '2026-11-01'</code>. Faturamento por cliente = <code>SUM(o.subtotal - o.discount) / COUNT(DISTINCT c.customer_id)</code>. <b>Por que só outubro?</b> Para que todos os canais tenham tido mais ou menos o mesmo tempo para pedir."}},
+ {lvl:"l3", chips:["WHERE … NOT IN (SELECT …)"],
+  title:{en:"Which dishes should leave the menu?", pt:"Quais pratos devem sair do cardápio?"},
+  ask:{en:"List the dishes on the <code>menu</code> with <b>no delivered sales in November</b>. Show <code>item_id</code>, <code>item_name</code>, <code>category</code> and <code>added_at</code>. Would you cut all of them?",
+       pt:"Liste os pratos do <code>menu</code> <b>sem nenhuma venda entregue em novembro</b>. Mostre <code>item_id</code>, <code>item_name</code>, <code>category</code> e <code>added_at</code>. Você cortaria todos?"},
+  biz:{en:"The chef wants a leaner menu to speed up the kitchen. The rule: \"if it sold nothing in November, it goes.\"",
+       pt:"O chef quer um cardápio mais enxuto para agilizar a cozinha. A regra: \"se não vendeu nada em novembro, sai.\""},
+  hint:{en:"Build the list of dishes sold in November in a subquery (<code>order_items</code> joined with <code>orders</code>, filtering status and date), then keep the menu rows that are <b>not</b> in it: <code>WHERE item_id NOT IN (SELECT oi.item_id FROM order_items oi JOIN orders o ON … WHERE …)</code>. Before answering, read every column of the result.",
+        pt:"Monte a lista de pratos vendidos em novembro numa subconsulta (<code>order_items</code> com JOIN em <code>orders</code>, filtrando status e data) e fique com as linhas do cardápio que <b>não</b> estão nela: <code>WHERE item_id NOT IN (SELECT oi.item_id FROM order_items oi JOIN orders o ON … WHERE …)</code>. Antes de responder, leia todas as colunas do resultado."}},
+ {lvl:"l3", chips:["subquery in FROM","IN (SELECT …)","CASE WHEN"],
+  title:{en:"Do coupon customers come back?", pt:"Quem chega com cupom volta?"},
+  ask:{en:"For customers whose <b>first delivered order</b> was in October 2026, compare those who used <code>WELCOME30</code> with those who didn't: customers, how many placed 2+ delivered orders, and the repeat rate (%).",
+       pt:"Para os clientes cujo <b>primeiro pedido entregue</b> foi em outubro de 2026, compare quem usou o <code>WELCOME30</code> com quem não usou: clientes, quantos fizeram 2+ pedidos entregues e a taxa de recompra (%)."},
+  biz:{en:"Marketing wants to make WELCOME30 permanent: \"it brings in tons of new customers.\" The founder asks the real question: do they come back and pay full price?",
+       pt:"O Marketing quer tornar o WELCOME30 permanente: \"ele traz um monte de clientes novos.\" A fundadora faz a pergunta que importa: eles voltam e pagam preço cheio?"},
+  hint:{en:"Step 1: a subquery in the <code>FROM</code> with one row per customer, using only delivered orders: <code>MIN(ordered_at) AS first_order_at</code> and <code>COUNT(*) AS delivered_orders</code>. Step 2: keep first orders in October, label each customer with <code>CASE WHEN customer_id IN (SELECT customer_id FROM orders WHERE coupon_code = 'WELCOME30') THEN 'WELCOME30' ELSE 'full price' END</code>, and count returners with <code>SUM(CASE WHEN delivered_orders &gt;= 2 THEN 1 ELSE 0 END)</code>. <b>Why only October?</b> WELCOME30 started on Oct 1, and November's new customers haven't had time to come back yet.",
+        pt:"Passo 1: uma subconsulta no <code>FROM</code> com uma linha por cliente, só com pedidos entregues: <code>MIN(ordered_at) AS first_order_at</code> e <code>COUNT(*) AS delivered_orders</code>. Passo 2: fique com primeiros pedidos de outubro, rotule cada cliente com <code>CASE WHEN customer_id IN (SELECT customer_id FROM orders WHERE coupon_code = 'WELCOME30') THEN 'WELCOME30' ELSE 'full price' END</code> e conte quem voltou com <code>SUM(CASE WHEN delivered_orders &gt;= 2 THEN 1 ELSE 0 END)</code>. <b>Por que só outubro?</b> O WELCOME30 começou em 1º/out, e os clientes novos de novembro ainda não tiveram tempo de voltar."}},
+ {lvl:"l4", chips:["AVG() OVER (…)","ROWS BETWEEN","moving average"],
+  title:{en:"Are we still growing?", pt:"Ainda estamos crescendo?"},
+  ask:{en:"Show daily revenue from delivered orders and its <b>7-day moving average</b>. Compare the moving average on Sep 30, Oct 31 and Nov 30.",
+       pt:"Mostre o faturamento diário dos pedidos entregues e a sua <b>média móvel de 7 dias</b>. Compare a média móvel em 30/set, 31/out e 30/nov."},
+  biz:{en:"The daily revenue chart zigzags: Fridays spike, midweek dips. The founder can't tell whether November kept growing or stalled.",
+       pt:"O gráfico de faturamento diário é um zigue-zague: as sextas disparam, o meio da semana cai. A fundadora não consegue dizer se novembro continuou crescendo ou estagnou."},
+  hint:{en:"First, daily revenue in a subquery: <code>CAST(ordered_at AS DATE)</code> and <code>SUM(subtotal - discount)</code>. On top of it, <code>AVG(revenue) OVER (ORDER BY order_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)</code> averages each day with the 6 days before it: a full week, so every weekday counts exactly once.",
+        pt:"Primeiro, o faturamento diário numa subconsulta: <code>CAST(ordered_at AS DATE)</code> e <code>SUM(subtotal - discount)</code>. Por cima dela, <code>AVG(revenue) OVER (ORDER BY order_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)</code> faz a média de cada dia com os 6 dias anteriores: uma semana inteira, então cada dia da semana conta exatamente uma vez."}},
+ {lvl:"l4", chips:["ROW_NUMBER()","LAG()","PARTITION BY"],
+  title:{en:"When should CRM send the \"order again\" push?", pt:"Quando o CRM deve mandar o push de \"peça de novo\"?"},
+  ask:{en:"For customers with at least 2 delivered orders, how many days passed between the 1st and the 2nd? Show how many customers, the median, the average, and the % who came back within 14 days.",
+       pt:"Para clientes com pelo menos 2 pedidos entregues, quantos dias se passaram entre o 1º e o 2º? Mostre quantos clientes, a mediana, a média e o % que voltou em até 14 dias."},
+  biz:{en:"CRM wants to send a push to first-time customers who haven't ordered again. Too early is annoying; too late and they've already forgotten us.",
+       pt:"O CRM quer mandar um push para quem fez só o primeiro pedido. Cedo demais incomoda; tarde demais e eles já esqueceram da gente."},
+  hint:{en:"In a subquery with only delivered orders, number each customer's orders with <code>ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY ordered_at)</code> and fetch the previous order with <code>LAG(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at)</code>. <code>PARTITION BY</code> restarts the count for each customer. Days between two timestamps: <code>CAST(ordered_at AS DATE) - CAST(previous AS DATE)</code>. Outside, keep <code>order_n = 2</code> and use <code>MEDIAN()</code>, <code>AVG()</code> and a <code>SUM(CASE WHEN … &lt;= 14 …)</code>.",
+        pt:"Numa subconsulta só com pedidos entregues, numere os pedidos de cada cliente com <code>ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY ordered_at)</code> e traga o pedido anterior com <code>LAG(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at)</code>. O <code>PARTITION BY</code> reinicia a contagem para cada cliente. Dias entre dois timestamps: <code>CAST(ordered_at AS DATE) - CAST(anterior AS DATE)</code>. Fora dela, fique com <code>order_n = 2</code> e use <code>MEDIAN()</code>, <code>AVG()</code> e um <code>SUM(CASE WHEN … &lt;= 14 …)</code>."}}
+];
+
+const T = {
+  en:{
+    kicker:"SQL for Product Analytics · Week 2", title:"Orders & Repeat Customers", back:"All cases",
+    bannerAlt:"Kumo Kitchen, the fictional pan-Asian delivery kitchen in this case: \"Pan-Asian comfort food, delivered.\"",
+    subtitle:"8 real business questions, from your first GROUP BY to window functions. Write SQL right here in your browser. Nothing to install, no account needed.",
+    caseTitle:"The case", period:"Period:", engine:"Engine:", howtoTitle:"How to play",
+    schemaTitle:"The data", customersDesc:"· one row per app account (6,145)", ordersDesc:"· one row per order (8,100)",
+    itemsDesc:"· one row per dish in an order (19,791)", menuDesc:"· one row per dish (29)",
+    c_customer_id:"Unique customer id", c_signup_at:"When the account was created in the app", c_order_id:"Unique order id",
+    c_fk_customer:"Who ordered → customers.customer_id", c_ordered_at:"When the order was placed",
+    c_coupon:"WELCOME30 · RAMEN15 · COMEBACK20, or NULL (no coupon)", c_subtotal:"Items total before discount (R$)",
+    c_discount:"Coupon discount (R$). Amount paid = subtotal − discount", c_fk_order:"Which order → orders.order_id",
+    c_fk_item:"Which dish → menu.item_id", c_quantity:"Units of this dish in the order", c_unit_price:"Price per unit when ordered (R$)",
+    c_item_id:"Unique dish id", c_item_name:"Dish name", c_price:"Menu price (R$)", c_added_at:"When the dish went on the menu",
+    solLocked:"🔒 Solution & takeaways: released next week.",
+    hint:"💡 Hint", solution:"✅ Solution & takeaways", loadEditor:"Open in editor ↗", takeaways:"Takeaways",
+    run:"▶ Run", reset:"Reset", loading:"Loading database…", ready:"Database ready", preview:"Peek at the data:",
+    noResults:"Run a query to see results here.", noRows:"Query ran successfully: no rows returned.",
+    rows:n=>`${n.toLocaleString('en')} row${n===1?'':'s'}`, shown:(a,b)=>`showing first ${a} of ${b.toLocaleString('en')} rows`,
+    privacy:"Everything runs locally in your browser (DuckDB compiled to WebAssembly). Your queries never leave this page.",
+    footer:"Synthetic data generated for teaching. Kumo Kitchen is a fictional company.", createdBy:"Created by",
+    starter:"-- Welcome! Write your SQL here and press Ctrl/⌘ + Enter.\n-- Try this first, then start with Q1:\n\nSELECT *\nFROM orders\nLIMIT 10;"
+  },
+  pt:{
+    kicker:"SQL para Product Analytics · Semana 2", title:"Pedidos e Clientes Recorrentes", back:"Todos os cases",
+    bannerAlt:"Kumo Kitchen, a cozinha pan-asiática fictícia de delivery deste case: \"Pan-Asian comfort food, delivered.\"",
+    subtitle:"8 perguntas reais de negócio, do primeiro GROUP BY até funções de janela. Escreva SQL aqui mesmo no navegador. Sem instalar nada, sem criar conta.",
+    caseTitle:"O case", period:"Período:", engine:"Banco:", howtoTitle:"Como jogar",
+    schemaTitle:"Os dados", customersDesc:"· uma linha por conta no app (6.145)", ordersDesc:"· uma linha por pedido (8.100)",
+    itemsDesc:"· uma linha por prato num pedido (19.791)", menuDesc:"· uma linha por prato (29)",
+    c_customer_id:"Id único do cliente", c_signup_at:"Quando a conta foi criada no app", c_order_id:"Id único do pedido",
+    c_fk_customer:"Quem pediu → customers.customer_id", c_ordered_at:"Quando o pedido foi feito",
+    c_coupon:"WELCOME30 · RAMEN15 · COMEBACK20, ou NULL (sem cupom)", c_subtotal:"Total dos itens antes do desconto (R$)",
+    c_discount:"Desconto do cupom (R$). Valor pago = subtotal − discount", c_fk_order:"Qual pedido → orders.order_id",
+    c_fk_item:"Qual prato → menu.item_id", c_quantity:"Unidades deste prato no pedido", c_unit_price:"Preço unitário no momento do pedido (R$)",
+    c_item_id:"Id único do prato", c_item_name:"Nome do prato", c_price:"Preço no cardápio (R$)", c_added_at:"Quando o prato entrou no cardápio",
+    solLocked:"🔒 Solução e conclusões: saem na semana que vem.",
+    hint:"💡 Dica", solution:"✅ Solução e conclusões", loadEditor:"Abrir no editor ↗", takeaways:"Conclusões",
+    run:"▶ Executar", reset:"Limpar", loading:"Carregando banco…", ready:"Banco pronto", preview:"Espiar os dados:",
+    noResults:"Execute uma consulta para ver os resultados aqui.", noRows:"Consulta executada: nenhuma linha retornada.",
+    rows:n=>`${n.toLocaleString('pt-BR')} linha${n===1?'':'s'}`, shown:(a,b)=>`exibindo as primeiras ${a} de ${b.toLocaleString('pt-BR')} linhas`,
+    privacy:"Tudo roda localmente no seu navegador (DuckDB compilado para WebAssembly). Suas consultas não saem desta página.",
+    footer:"Dados sintéticos gerados para fins didáticos. A Kumo Kitchen é uma empresa fictícia.", createdBy:"Criado por",
+    starter:"-- Bem-vindo(a)! Escreva seu SQL aqui e aperte Ctrl/⌘ + Enter.\n-- Teste isto primeiro e depois comece pela P1:\n\nSELECT *\nFROM orders\nLIMIT 10;"
+  }
+};
+
+let lang = 'pt', db = null, dbReady = false, loadPct = null;
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const editor = $('#editor'), hl = $('#hl');
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+// ---------- SQL syntax highlighting ----------
+const KW = new Set(('SELECT FROM WHERE AND OR NOT IN IS NULL AS ON JOIN LEFT RIGHT INNER OUTER FULL CROSS NATURAL USING '+
+  'GROUP BY ORDER HAVING LIMIT OFFSET DISTINCT ALL CASE WHEN THEN ELSE END WITH RECURSIVE UNION EXCEPT INTERSECT '+
+  'ASC DESC NULLS FIRST LAST BETWEEN LIKE GLOB ESCAPE EXISTS OVER PARTITION WINDOW FILTER ROWS RANGE GROUPS UNBOUNDED '+
+  'PRECEDING FOLLOWING CURRENT ROW CAST COLLATE INSERT INTO VALUES UPDATE SET DELETE CREATE TEMP TABLE VIEW DROP '+
+  'INDEX IF TRUE FALSE INTEGER TEXT REAL NUMERIC QUALIFY ILIKE INTERVAL EXCLUDE DATE TIMESTAMP VARCHAR BIGINT DOUBLE DECIMAL BOOLEAN').split(' '));
+const TOKEN = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?|`[^`]*`?)|(\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|(<>|<=|>=|!=|==|\|\||[-+*\/%<>=])|([(),;.])/gi;
+function highlight(src){
+  let out = '', last = 0, m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(src))){
+    out += esc(src.slice(last, m.index));
+    const t = esc(m[0]); let c;
+    if (m[1]) c = 'com'; else if (m[2]) c = 'str'; else if (m[3]) c = 'id'; else if (m[4]) c = 'num';
+    else if (m[5]) c = KW.has(m[5].toUpperCase()) ? 'kw' : (/^\s*\(/.test(src.slice(TOKEN.lastIndex)) ? 'fn' : '');
+    else if (m[6]) c = 'op'; else c = 'p';
+    out += c ? `<span class="tk-${c}">${t}</span>` : t;
+    last = TOKEN.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+function syncHL(){
+  // trailing newline needs a placeholder so the <pre> keeps the same height as the textarea
+  hl.innerHTML = highlight(editor.value) + (editor.value.endsWith('\n') ? ' ' : '');
+  syncScroll();
+}
+function syncScroll(){ hl.scrollTop = editor.scrollTop; hl.scrollLeft = editor.scrollLeft; }
+function setCode(v){ editor.value = v; editor.scrollTop = editor.scrollLeft = 0; syncHL(); }
+editor.addEventListener('input', syncHL);
+editor.addEventListener('scroll', syncScroll);
+
+// ---------- Editing helpers (keep native undo/redo working via execCommand) ----------
+const IND = '  ';
+function replaceRange(start, end, text){
+  editor.focus();
+  editor.setSelectionRange(start, end);
+  if (!document.execCommand('insertText', false, text)){
+    editor.setRangeText(text, start, end, 'end');
+    editor.dispatchEvent(new Event('input'));
+  }
+  const p = start + text.length; editor.setSelectionRange(p, p);   // browsers disagree on where the caret lands
+}
+const lineStart = (v, i) => v.lastIndexOf('\n', i - 1) + 1;
+// Apply fn to every line touched by the selection, keeping the selection on the same text
+function editLines(fn){
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
+  const from = lineStart(v, s);
+  const endPos = (e > s && v[e - 1] === '\n') ? e - 1 : e;   // a selection ending at column 0 excludes that line
+  let to = v.indexOf('\n', endPos); if (to < 0) to = v.length;
+  const lines = v.slice(from, to).split('\n'), changed = lines.map(fn);
+  const block = changed.join('\n');
+  if (block === lines.join('\n')) return;
+  const d0 = changed[0].length - lines[0].length;
+  replaceRange(from, to, block);
+  const ns = Math.max(from, s + d0), ne = Math.max(ns, e + block.length - (to - from));
+  editor.setSelectionRange(ns, s === e ? ns : ne);
+}
+const indentLine = l => IND + l;
+const outdentLine = l => l.replace(/^( {1,2}|\t)/, '');
+
+editor.addEventListener('keydown', e => {
+  const v = editor.value, s = editor.selectionStart, en = editor.selectionEnd, mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === 'Enter'){ e.preventDefault(); run(); return; }
+  if (e.key === 'Escape'){ editor.blur(); return; }                       // lets keyboard users leave the editor
+  if (mod && e.key === '/'){                                               // toggle -- comment
+    e.preventDefault();
+    const sel = v.slice(lineStart(v, s), Math.max(en, s));
+    const lines = sel.split('\n').filter(l => l.trim());
+    const allCommented = lines.length && lines.every(l => /^\s*--/.test(l));
+    editLines(l => !l.trim() ? l : allCommented ? l.replace(/^(\s*)-- ?/, '$1') : l.replace(/^(\s*)/, '$1-- '));
+    return;
+  }
+  if (e.key === 'Tab' && !mod && !e.altKey){
+    e.preventDefault();
+    if (e.shiftKey) editLines(outdentLine);
+    else if (v.slice(s, en).includes('\n')) editLines(indentLine);
+    else { const col = s - lineStart(v, s); replaceRange(s, en, ' '.repeat(IND.length - (col % IND.length))); }
+    return;
+  }
+  if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey && !e.isComposing){
+    e.preventDefault();
+    const ls = lineStart(v, s), cur = v.slice(ls, s);
+    const indent = cur.match(/^\s*/)[0];
+    const opens = /\(\s*$/.test(cur);
+    if (opens && v[en] === ')'){                                           // (|)  →  (\n  |\n)
+      replaceRange(s, en, '\n' + indent + IND + '\n' + indent);
+      const p = s + 1 + indent.length + IND.length; editor.setSelectionRange(p, p);
+    } else replaceRange(s, en, '\n' + indent + (opens ? IND : ''));
+    return;
+  }
+  if (e.key === 'Backspace' && s === en && s > 0 && !mod && !e.altKey){
+    const before = v.slice(lineStart(v, s), s);
+    if (before.length && /^ +$/.test(before)){                             // delete back to previous indent stop
+      e.preventDefault();
+      const n = before.length % IND.length || IND.length;
+      replaceRange(s - n, s, '');
+    }
+  }
+});
+
+function renderQuestions(){
+  const open = new Set([...$$('#questions details[open]')].map(d => d.dataset.key));
+  let html = '', last = '';
+  Q.forEach((q, i) => {
+    const n = i + 1;
+    if (q.lvl !== last){ html += `<div class="level"><h3 style="color:var(--${q.lvl})">${LEVELS[q.lvl][lang]}</h3><div class="rule"></div></div>`; last = q.lvl; }
+    const lbl = (lang === 'pt' ? 'P' : 'Q') + n;
+    html += `<section class="card q ${q.lvl}">
+      <div class="qhead"><span class="qnum">${lbl}</span><h4>${q.title[lang]}</h4></div>
+      <div class="chips">${q.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="biz"><b>${lang === 'pt' ? 'Contexto' : 'Context'}:</b> ${q.biz[lang]}</div>
+      <p>${q.ask[lang]}</p>
+      <details data-key="h${n}" ${open.has('h'+n)?'open':''}><summary>${T[lang].hint}</summary><div class="inner">${q.hint[lang]}</div></details>
+      ${SOL ? `<details class="sol" data-key="s${n}" ${open.has('s'+n)?'open':''}><summary>${T[lang].solution}</summary><div class="inner">
+        <pre class="sql">${highlight(SOL[i])}</pre>
+        <button class="btn" data-load="${i}">${T[lang].loadEditor}</button>
+        <div class="takeaway"><b>${T[lang].takeaways}</b><ul>${TAKE[i][lang].map(t => `<li>${t}</li>`).join('')}</ul></div>
+      </div></details>` : `<div class="locked">${T[lang].solLocked}</div>`}
+    </section>`;
+  });
+  $('#questions').innerHTML = html;
+  $$('[data-load]').forEach(b => b.addEventListener('click', () => {
+    setCode(SOL[+b.dataset.load]);
+    $('.ide').scrollIntoView({behavior:'smooth', block:'start'}); run();
+  }));
+}
+
+function applyLang(l){
+  const prevStarter = T[lang].starter;
+  lang = T[l] ? l : 'pt';
+  document.documentElement.lang = lang;
+  $$('[data-i18n]').forEach(el => { const v = T[lang][el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
+  $$('[data-setlang]').forEach(b => b.classList.toggle('on', b.dataset.setlang === lang));
+  $('#banner').alt = T[lang].bannerAlt;
+  $('#back').href = '../#' + lang;
+  if (!editor.value.trim() || editor.value === prevStarter) setCode(T[lang].starter);
+  if (!$('#results table') && !$('#results .error')) $('#results').innerHTML = `<div class="empty">${T[lang].noResults}</div>`;
+  setStatus(dbReady ? 'ready' : 'loading', dbReady);
+  renderQuestions();
+  try { localStorage.setItem('wk1-lang', lang); } catch(e) {}
+  if (location.hash !== '#' + lang) { try { history.replaceState(null, '', '#' + lang); } catch(e) {} }
+}
+function setStatus(key, ok){ const s = $('#status'); s.textContent = (key === 'loading' && loadPct != null) ? `${T[lang].loading} ${loadPct}%` : (T[lang][key] || key); s.classList.toggle('ok', !!ok); }
+
+function render(res, ms){
+  const box = $('#results'); box.innerHTML = '';
+  $('#timing').textContent = ms != null ? `${ms.toFixed(0)} ms` : '';
+  if (!res || !res.numCols){ box.innerHTML = `<div class="empty">${T[lang].noRows}</div>`; $('#rowcount').textContent=''; return; }
+  const fields = res.schema.fields, cols = fields.map((f, c) => res.getChildAt(c));
+  const columns = fields.map(f => f.name);
+  const values = [];
+  for (let r = 0; r < res.numRows; r++) values.push(cols.map((v, c) => cell(v.get(r), fields[c].type)));
+  const MAX = 500, shown = values.slice(0, MAX);
+  const t = document.createElement('table');
+  const thead = t.createTHead().insertRow();
+  columns.forEach(c => { const th = document.createElement('th'); th.textContent = c; thead.appendChild(th); });
+  const tb = t.createTBody();
+  shown.forEach(r => { const tr = tb.insertRow(); r.forEach(v => { const td = tr.insertCell();
+    if (v === null){ td.textContent = 'NULL'; td.className = 'null'; }
+    else { td.textContent = v.text; if (v.num) td.className = 'num'; } }); });
+  box.appendChild(t);
+  $('#rowcount').textContent = values.length > MAX ? T[lang].shown(MAX, values.length) : T[lang].rows(values.length);
+}
+
+// Arrow value -> {text, num}. DuckDB returns BIGINT as BigInt, DECIMAL/HUGEINT as 32-bit words,
+// TIMESTAMP/DATE as epoch milliseconds (or Date), so format them the way a SQL client would.
+const pad = n => String(n).padStart(2, '0');
+function fmtTs(ms, withTime){
+  const d = new Date(Number(ms)); if (isNaN(d)) return String(ms);
+  const day = `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
+  return withTime ? `${day} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}` : day;
+}
+function decToStr(words, scale){
+  let n = 0n; for (let i = words.length - 1; i >= 0; i--) n = (n << 32n) + BigInt(words[i] >>> 0);
+  if (words[words.length - 1] & 0x80000000) n -= 1n << BigInt(words.length * 32);
+  const neg = n < 0n; let t = (neg ? -n : n).toString();
+  if (scale > 0){ t = t.padStart(scale + 1, '0'); t = t.slice(0, -scale) + '.' + t.slice(-scale); }
+  return (neg ? '-' : '') + t;
+}
+function cell(v, type){
+  if (v === null || v === undefined) return null;
+  const kind = String(type);
+  if (/^Timestamp/i.test(kind)) return {text: fmtTs(v instanceof Date ? v.getTime() : v, true)};
+  if (/^Date/i.test(kind)) return {text: fmtTs(v instanceof Date ? v.getTime() : v, false)};
+  if (/^Decimal/i.test(kind) && typeof v === 'object') return {text: decToStr(v, type.scale || 0), num: true};
+  if (typeof v === 'bigint') return {text: v.toString(), num: true};
+  if (typeof v === 'number') return {text: String(v), num: true};
+  if (typeof v === 'boolean') return {text: String(v)};
+  if (typeof v === 'object') return {text: JSON.stringify(v.toJSON ? v.toJSON() : v, (k, x) => typeof x === 'bigint' ? x.toString() : x)};
+  return {text: String(v)};
+}
+
+// Split on top-level ';' (ignoring ones inside strings/comments) so several statements run in order
+// and the last one's result is shown, like a SQL client does.
+function splitStatements(src){
+  const out = []; let start = 0, m; TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(src))) if (m[0] === ';'){ out.push(src.slice(start, m.index)); start = TOKEN.lastIndex; }
+  out.push(src.slice(start));
+  return out.filter(q => q.replace(/--[^\n]*|\/\*[\s\S]*?(\*\/|$)/g, '').trim());
+}
+
+let running = false;
+async function run(){
+  if (!dbReady || running) return;
+  const sel = editor.value.substring(editor.selectionStart, editor.selectionEnd);
+  const sql = (sel.trim() ? sel : editor.value);
+  const t0 = performance.now();
+  running = true; $('#run').disabled = true;
+  try { let res = null; for (const q of splitStatements(sql)) res = await db.query(q); render(res, performance.now() - t0); }
+  catch(e){ $('#results').innerHTML = ''; const d = document.createElement('div'); d.className='error'; d.textContent = '⚠ ' + e.message; $('#results').appendChild(d); $('#rowcount').textContent=''; $('#timing').textContent=''; }
+  finally { running = false; $('#run').disabled = false; }
+}
+
+$$('[data-quick]').forEach(b => b.addEventListener('click', () => { setCode(b.dataset.quick); run(); }));
+$$('[data-setlang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.setlang)));
+$('#run').addEventListener('click', run);
+$('#reset').addEventListener('click', () => { setCode(T[lang].starter); $('#results').innerHTML = `<div class="empty">${T[lang].noResults}</div>`; $('#rowcount').textContent=''; $('#timing').textContent=''; });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (T[h] && h !== lang) applyLang(h); });
+
+(function(){
+  let l = location.hash.slice(1);
+  if (!T[l]) { try { l = localStorage.getItem('wk1-lang'); } catch(e) { l = null; } }
+  if (!T[l]) l = (navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en';
+  applyLang(l);
+})();
+
+// ---------- DuckDB (WebAssembly, loaded from jsDelivr; version pinned) ----------
+const DUCKDB = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0';
+(async () => {
+  try {
+    const FILES = ['customers.csv', 'orders.csv', 'order_items.csv', 'menu.csv'];
+    const csvs = Promise.all(FILES.map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); })));
+    const duckdb = await import(DUCKDB + '/+esm');
+    const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+    // a worker can't be started straight from another origin, so wrap the CDN script in a local blob
+    const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], {type: 'text/javascript'}));
+    const ddb = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(workerUrl));
+    await ddb.instantiate(bundle.mainModule, bundle.pthreadWorker, p => {
+      if (p.bytesTotal > 0){ loadPct = Math.min(99, Math.round(100 * p.bytesLoaded / p.bytesTotal)); if (!dbReady) setStatus('loading'); }
+    });
+    URL.revokeObjectURL(workerUrl);
+    const texts = await csvs;
+    for (let i = 0; i < FILES.length; i++) await ddb.registerFileText(FILES[i], texts[i]);
+    db = await ddb.connect();
+    await db.query(`
+      CREATE TABLE customers (customer_id INTEGER PRIMARY KEY, signup_at TIMESTAMP NOT NULL, acquisition_channel VARCHAR NOT NULL, platform VARCHAR NOT NULL);
+      CREATE TABLE menu (item_id INTEGER PRIMARY KEY, item_name VARCHAR NOT NULL, category VARCHAR NOT NULL, price DECIMAL(10,2) NOT NULL, added_at DATE NOT NULL);
+      CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, ordered_at TIMESTAMP NOT NULL, status VARCHAR NOT NULL, coupon_code VARCHAR, subtotal DECIMAL(10,2) NOT NULL, discount DECIMAL(10,2) NOT NULL);
+      CREATE TABLE order_items (order_id INTEGER NOT NULL, item_id INTEGER NOT NULL, quantity INTEGER NOT NULL, unit_price DECIMAL(10,2) NOT NULL);
+      INSERT INTO customers   SELECT * FROM read_csv('customers.csv',   header = true, columns = {'customer_id':'INTEGER','signup_at':'TIMESTAMP','acquisition_channel':'VARCHAR','platform':'VARCHAR'});
+      INSERT INTO menu        SELECT * FROM read_csv('menu.csv',        header = true, columns = {'item_id':'INTEGER','item_name':'VARCHAR','category':'VARCHAR','price':'DECIMAL(10,2)','added_at':'DATE'});
+      INSERT INTO orders      SELECT * FROM read_csv('orders.csv',      header = true, columns = {'order_id':'INTEGER','customer_id':'INTEGER','ordered_at':'TIMESTAMP','status':'VARCHAR','coupon_code':'VARCHAR','subtotal':'DECIMAL(10,2)','discount':'DECIMAL(10,2)'});
+      INSERT INTO order_items SELECT * FROM read_csv('order_items.csv', header = true, columns = {'order_id':'INTEGER','item_id':'INTEGER','quantity':'INTEGER','unit_price':'DECIMAL(10,2)'});`);
+    dbReady = true; $('#run').disabled = false; setStatus('ready', true);
+  } catch(e){ console.error(e); setStatus('⚠ ' + (e && e.message || e)); }
+})();
+
+// theme toggle
+(function(){
+  const btn = document.getElementById('theme');
+  const paint = () => { const d = document.documentElement.getAttribute('data-theme') === 'dark';
+    btn.textContent = d ? '☀' : '☾'; btn.title = d ? 'Light mode' : 'Dark mode'; btn.setAttribute('aria-label', btn.title); };
+  btn.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('sqlpa-theme', next); } catch(e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
