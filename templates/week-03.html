@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL for Product Analytics · Week 3 · Subscription Health Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e2dc;
+    --accent:#1f6f5c; --accent-soft:#e3f0ec; --err:#b3261e; --code-bg:#1e2124; --code-ink:#e6e6e3; --chip:#efede8;
+    --l1:#2f7d4f; --l2:#2f6690; --l3:#7a4fa3; --l4:#b0413e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+  a{color:var(--accent)}
+  code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--chip);padding:1px 5px;border-radius:4px}
+  .wrap{max-width:1260px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .kicker a{color:inherit;text-decoration:none}
+  h1{font-size:30px;line-height:1.15;margin:6px 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:720px;margin:0}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+  .lang button{border:0;background:none;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+  .lang button.on{background:var(--ink);color:var(--bg)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"intro ide" "qs ide";gap:0 20px;align-items:start}
+  .intro{grid-area:intro} .qs{grid-area:qs} .ide{grid-area:ide;position:sticky;top:14px;align-self:start}
+  @media (max-width:980px){
+    .grid{grid-template-columns:1fr;grid-template-areas:"intro" "ide" "qs"}
+    .ide{position:static;margin-bottom:16px}
+    textarea#editor{min-height:200px}
+  }
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 10px}
+  .card p{margin:0 0 10px} .card p:last-child{margin-bottom:0}
+  .funnel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+  .funnel span.step{background:var(--accent-soft);color:var(--accent);padding:4px 9px;border-radius:6px}
+  .funnel span.arrow{color:var(--muted)}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+  .meta b{color:var(--ink);font-weight:600}
+  .howto{background:var(--accent-soft);border-radius:10px;padding:12px 14px;font-size:14px;margin-top:12px}
+  .howto ol{margin:4px 0 0;padding-left:20px}
+  table.schema{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}
+  table.schema caption{text-align:left;font-weight:600;font-family:'JetBrains Mono',monospace;padding:4px 0 6px;font-size:13.5px}
+  table.schema td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+  table.schema td:first-child{font-family:'JetBrains Mono',monospace;white-space:nowrap;width:1%}
+  table.schema td:nth-child(2){color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap;width:1%}
+
+  .level{display:flex;align-items:center;gap:10px;margin:26px 2px 10px}
+  .level h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .level .rule{flex:1;height:1px;background:var(--line)}
+  .q{border-left:4px solid var(--line)}
+  .q.l1{border-left-color:var(--l1)} .q.l2{border-left-color:var(--l2)} .q.l3{border-left-color:var(--l3)} .q.l4{border-left-color:var(--l4)}
+  .qhead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .qnum{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:13px;color:#fff;border-radius:6px;padding:2px 7px}
+  .l1 .qnum{background:var(--l1)} .l2 .qnum{background:var(--l2)} .l3 .qnum{background:var(--l3)} .l4 .qnum{background:var(--l4)}
+  .qhead h4{margin:0;font-size:16px}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
+  .chips span{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  .biz{background:var(--bg);border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:10px}
+  .biz b{color:var(--accent)}
+  details{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--muted)}
+  summary:hover{color:var(--ink)}
+  details .inner{padding-top:8px;font-size:14px}
+  details.sol summary{color:var(--accent)}
+  .locked{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:13.5px;font-weight:600;color:var(--muted)}
+  pre.sql{background:var(--code-bg);color:var(--code-ink);padding:12px 14px;border-radius:8px;overflow:auto;font:12.5px/1.5 'JetBrains Mono',monospace;margin:8px 0}
+  .btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:6px 12px;cursor:pointer;color:var(--ink)}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .takeaway{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-top:10px}
+  .takeaway ul{margin:6px 0 0;padding-left:18px}
+
+  .ide .card{padding:0;overflow:hidden}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .toolbar .status{margin-left:auto;font-size:12.5px;color:var(--muted)}
+  .toolbar .status.ok{color:var(--accent)}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12.5px;align-items:center}
+  .quick .btn{padding:3px 9px;font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:500}
+  /* Editor = transparent textarea on top of a syntax-highlighted <pre> that mirrors its text */
+  .editor-wrap{position:relative;background:var(--code-bg)}
+  .editor-wrap pre, textarea#editor{margin:0;border:0;padding:14px 16px;font:13px/1.55 'JetBrains Mono',monospace;tab-size:2;white-space:pre;letter-spacing:0;font-variant-ligatures:none}
+  .editor-wrap pre{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--code-ink);padding-right:40px;padding-bottom:40px} /* extra room = textarea scrollbars, keeps scroll in sync */
+  textarea#editor{position:relative;display:block;width:100%;min-height:300px;resize:vertical;outline:0;background:transparent;color:transparent;caret-color:#fff;overflow:auto}
+  textarea#editor::selection{background:rgba(120,170,255,.35)}
+  /* SQL palette (code background is dark in both themes) */
+  .tk-kw{color:#7fb5ff} .tk-fn{color:#e5c07b} .tk-str{color:#98c379} .tk-num{color:#d19a66}
+  .tk-com{color:#7f868f;font-style:italic} .tk-op{color:#56b6c2} .tk-id{color:#e8a0bf} .tk-p{color:#9aa0a6}
+  .results{max-height:400px;overflow:auto}
+  .results table{border-collapse:collapse;width:100%;font:12.5px/1.4 'JetBrains Mono',monospace}
+  .results th{position:sticky;top:0;background:var(--panel);text-align:left;border-bottom:2px solid var(--ink);padding:7px 10px;white-space:nowrap}
+  .results td{border-bottom:1px solid var(--line);padding:5px 10px;white-space:nowrap}
+  .results td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .results td.null{color:var(--muted);font-style:italic}
+  .results .empty,.results .error{padding:16px;font-size:13.5px;color:var(--muted)}
+  .results .error{color:var(--err);font-family:'JetBrains Mono',monospace;white-space:pre-wrap}
+  .resmeta{padding:7px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);display:flex;justify-content:space-between}
+  .kbd{font-family:'JetBrains Mono',monospace;font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel)}
+  footer{margin-top:28px;color:var(--muted);font-size:12.5px;text-align:center}
+  footer a{color:inherit}
+  [data-lang-only]{display:none}
+  html[lang="en"] [data-lang-only="en"], html[lang="pt"] [data-lang-only="pt"]{display:revert}
+
+  html[data-theme="dark"]{
+    --bg:#141516; --panel:#1d1f21; --ink:#e8e6e1; --muted:#9a988f; --line:#2f3235;
+    --accent:#4fb393; --accent-soft:#1c3029; --err:#ff8a80; --code-bg:#0f1011; --code-ink:#e6e6e3; --chip:#2a2c2f;
+    --l1:#5cb87f; --l2:#5b9bd0; --l3:#a983d1; --l4:#e0706b;
+    color-scheme:dark;
+  }
+  html[data-theme="dark"] .qnum, html[data-theme="dark"] .btn.primary{color:#0f1011}
+  .theme{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);width:34px;height:34px;cursor:pointer;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .theme:hover{border-color:var(--ink)}
+  .controls{display:flex;gap:8px;align-items:center}
+
+  /* top bar: back to all cases (left) + theme/lang (right) */
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+  .back{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;padding:7px 14px 7px 11px;transition:border-color .15s}
+  .back:hover{border-color:var(--ink)}
+  .back span[aria-hidden]{font-size:15px;line-height:1}
+  /* hero: title on the left, case banner on the right */
+  header.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:28px}
+  .banner{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel);aspect-ratio:16/9;box-shadow:0 6px 24px rgba(30,20,80,.08)}
+  .banner img{display:block;width:100%;height:100%;object-fit:cover}
+  @media (max-width:760px){ header.hero{grid-template-columns:1fr;gap:16px} .banner{order:-1} }
+</style>
+<script>
+  (function(){ var t; try { t = localStorage.getItem('sqlpa-theme'); } catch(e) {}
+    if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t); })();
+</script>
+
+</head>
+<body>
+<div class="wrap">
+  <nav class="topbar">
+    <a class="back" id="back" href="../"><span aria-hidden="true">←</span><span data-i18n="back"></span></a>
+    <div class="controls"><button class="theme" id="theme" type="button"></button><div class="lang" role="group" aria-label="Language">
+      <button data-setlang="pt">PT</button>
+      <button data-setlang="en">EN</button>
+    </div></div>
+  </nav>
+  <header class="hero">
+    <div>
+      <div class="kicker"><a href="../" data-i18n="kicker"></a></div>
+      <h1 data-i18n="title"></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+    </div>
+    <figure class="banner"><img id="banner" src="../pictures/week-03-edora.webp" width="1200" height="675" alt=""></figure>
+  </header>
+
+  <div class="grid">
+    <div class="intro">
+      <section class="card">
+        <h2 data-i18n="caseTitle"></h2>
+        <div data-lang-only="en">
+          <p><b>Edora</b> is a (fictional) streaming platform for online courses: 36 video courses in data, programming, design, business, marketing and languages. New users get a <b>7-day free trial</b>, then pick a monthly plan: <b>basic</b> (R$ 29.90), <b>plus</b> (R$ 49.90) or <b>pro</b> (R$ 89.90), and can upgrade, downgrade or cancel at any time.</p>
+          <p>The board meets next week and the CEO wants a <b>health check</b> of the business: revenue, acquisition, engagement, churn and plan changes. Two launches are under scrutiny: <b>learning streaks</b> (a daily goal, Sep 15) and a <b>new pricing page</b> comparing the plans (Oct 1). You have the answers in 8 queries.</p>
+        </div>
+        <div data-lang-only="pt">
+          <p>A <b>Edora</b> é uma plataforma (fictícia) de streaming de cursos online: 36 cursos em vídeo de dados, programação, design, negócios, marketing e idiomas. Quem se cadastra ganha <b>7 dias de teste grátis</b> e depois escolhe um plano mensal: <b>basic</b> (R$ 29,90), <b>plus</b> (R$ 49,90) ou <b>pro</b> (R$ 89,90), podendo fazer upgrade, downgrade ou cancelar quando quiser.</p>
+          <p>O conselho se reúne na semana que vem e o CEO quer um <b>check-up</b> do negócio: receita, aquisição, engajamento, churn e mudanças de plano. Dois lançamentos estão sob avaliação: as <b>sequências de estudo</b> (uma meta diária, 15/set) e a <b>nova página de preços</b> comparando os planos (1º/out). Você tem as respostas em 8 consultas.</p>
+        </div>
+        <div data-lang-only="en">
+          <div class="funnel">
+            <span class="step">signup</span><span class="arrow">→</span>
+            <span class="step">7-day trial</span><span class="arrow">→</span>
+            <span class="step">basic · plus · pro</span><span class="arrow">→</span>
+            <span class="step">upgrade · downgrade · cancel</span>
+          </div>
+        </div>
+        <div data-lang-only="pt">
+          <div class="funnel">
+            <span class="step">cadastro</span><span class="arrow">→</span>
+            <span class="step">7 dias de teste</span><span class="arrow">→</span>
+            <span class="step">basic · plus · pro</span><span class="arrow">→</span>
+            <span class="step">upgrade · downgrade · cancelamento</span>
+          </div>
+        </div>
+        <div class="meta">
+          <span><span data-i18n="period"></span> <b>2026-06-01 → 2026-11-30</b></span>
+          <span><span data-i18n="engine"></span> <b>DuckDB</b></span>
+        </div>
+        <div class="howto">
+          <b data-i18n="howtoTitle"></b>
+          <ol data-lang-only="en">
+            <li>Click a table name above the editor (<b>users</b>, <b>subscriptions</b>…) to see what the data looks like.</li>
+            <li>Write your query and press <b>Run</b> (or Ctrl/⌘ + Enter).</li>
+            <li class="sol-on">Stuck? Open the <b>hint</b>. Done? Compare with the <b>solution</b>.</li>
+            <li class="sol-off">Stuck? Open the <b>hint</b>. Solutions come out next week.</li>
+          </ol>
+          <ol data-lang-only="pt">
+            <li>Clique no nome de uma tabela acima do editor (<b>users</b>, <b>subscriptions</b>…) para ver como são os dados.</li>
+            <li>Escreva sua consulta e clique em <b>Executar</b> (ou Ctrl/⌘ + Enter).</li>
+            <li class="sol-on">Travou? Abra a <b>dica</b>. Terminou? Compare com a <b>solução</b>.</li>
+            <li class="sol-off">Travou? Abra a <b>dica</b>. As soluções saem na semana que vem.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="schemaTitle"></h2>
+        <table class="schema">
+          <caption>users <span style="color:var(--muted);font-weight:400" data-i18n="usersDesc"></span></caption>
+          <tr><td>user_id</td><td>INTEGER</td><td data-i18n="c_user_id"></td></tr>
+          <tr><td>signup_at</td><td>TIMESTAMP</td><td data-i18n="c_signup_at"></td></tr>
+          <tr><td>acquisition_channel</td><td>VARCHAR</td><td>organic · instagram_ads · youtube_ads · referral</td></tr>
+          <tr><td>platform</td><td>VARCHAR</td><td>web · android · ios</td></tr>
+        </table>
+        <table class="schema">
+          <caption>subscriptions <span style="color:var(--muted);font-weight:400" data-i18n="subsDesc"></span></caption>
+          <tr><td>subscription_id</td><td>INTEGER</td><td data-i18n="c_subscription_id"></td></tr>
+          <tr><td>user_id</td><td>INTEGER</td><td data-i18n="c_fk_user"></td></tr>
+          <tr><td>plan</td><td>VARCHAR</td><td>basic · plus · pro</td></tr>
+          <tr><td>monthly_price</td><td>DECIMAL</td><td data-i18n="c_monthly_price"></td></tr>
+          <tr><td>started_at</td><td>TIMESTAMP</td><td data-i18n="c_started_at"></td></tr>
+          <tr><td>ended_at</td><td>TIMESTAMP</td><td data-i18n="c_ended_at"></td></tr>
+        </table>
+        <table class="schema">
+          <caption>watch_sessions <span style="color:var(--muted);font-weight:400" data-i18n="sessionsDesc"></span></caption>
+          <tr><td>session_id</td><td>INTEGER</td><td data-i18n="c_session_id"></td></tr>
+          <tr><td>user_id</td><td>INTEGER</td><td data-i18n="c_fk_user"></td></tr>
+          <tr><td>course_id</td><td>INTEGER</td><td data-i18n="c_fk_course"></td></tr>
+          <tr><td>started_at</td><td>TIMESTAMP</td><td data-i18n="c_session_start"></td></tr>
+          <tr><td>minutes_watched</td><td>INTEGER</td><td data-i18n="c_minutes"></td></tr>
+        </table>
+        <table class="schema">
+          <caption>courses <span style="color:var(--muted);font-weight:400" data-i18n="coursesDesc"></span></caption>
+          <tr><td>course_id</td><td>INTEGER</td><td data-i18n="c_course_id"></td></tr>
+          <tr><td>title</td><td>VARCHAR</td><td data-i18n="c_title"></td></tr>
+          <tr><td>category</td><td>VARCHAR</td><td>data_ai · programming · design · business · marketing · languages</td></tr>
+          <tr><td>released_at</td><td>DATE</td><td data-i18n="c_released_at"></td></tr>
+        </table>
+      </section>
+    </div>
+
+    <div class="ide">
+      <section class="card">
+        <div class="toolbar">
+          <button class="btn primary" id="run" disabled data-i18n="run"></button>
+          <button class="btn" id="reset" data-i18n="reset"></button>
+          <span style="font-size:12px;color:var(--muted)"><span class="kbd">Ctrl</span>/<span class="kbd">⌘</span> + <span class="kbd">Enter</span></span>
+          <span class="status" id="status"></span>
+        </div>
+        <div class="quick">
+          <span data-i18n="preview" style="color:var(--muted)"></span>
+          <button class="btn" data-quick="SELECT * FROM users LIMIT 10;">users</button>
+          <button class="btn" data-quick="SELECT * FROM subscriptions LIMIT 10;">subscriptions</button>
+          <button class="btn" data-quick="SELECT * FROM watch_sessions LIMIT 10;">watch_sessions</button>
+          <button class="btn" data-quick="SELECT * FROM courses;">courses</button>
+        </div>
+        <div class="editor-wrap">
+          <pre id="hl" aria-hidden="true"></pre>
+          <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="SQL editor"></textarea>
+        </div>
+        <div class="results" id="results"></div>
+        <div class="resmeta"><span id="rowcount"></span><span id="timing"></span></div>
+      </section>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 4px 16px" data-i18n="privacy"></p>
+    </div>
+
+    <div class="qs" id="questions"></div>
+  </div>
+
+  <footer><span data-i18n="footer"></span> · <span data-i18n="createdBy"></span> <a href="https://www.linkedin.com/in/eduardo-scovino/" target="_blank" rel="noopener">Eduardo Scovino</a></footer>
+</div>
+
+<script>
+// Both null until released (python build.py NN --solutions). Source: solutions/ (gitignored).
+const SOL = __SOLUTIONS__;
+const TAKE = __TAKEAWAYS__;
+document.querySelectorAll(SOL ? '.sol-off' : '.sol-on').forEach(el => el.remove());
+
+const LEVELS = {
+  l1:{pt:"Nível 1 · Agregações", en:"Level 1 · Aggregations"},
+  l2:{pt:"Nível 2 · JOINs com agregação", en:"Level 2 · JOINs with aggregation"},
+  l3:{pt:"Nível 3 · Subconsultas", en:"Level 3 · Subqueries"},
+  l4:{pt:"Nível 4 · Funções de janela", en:"Level 4 · Window functions"}
+};
+
+const Q = [
+ {lvl:"l1", chips:["WHERE … IS NULL","SUM()","GROUP BY"],
+  title:{en:"How much recurring revenue do we have?", pt:"Quanto de receita recorrente nós temos?"},
+  ask:{en:"Considering only <b>active</b> subscriptions (<code>ended_at</code> is empty), show for each <code>plan</code> the number of subscribers and the MRR (sum of <code>monthly_price</code>). Which plan brings in the most revenue?",
+       pt:"Considerando só as assinaturas <b>ativas</b> (<code>ended_at</code> vazio), mostre para cada <code>plan</code> o número de assinantes e o MRR (soma de <code>monthly_price</code>). Qual plano traz mais receita?"},
+  biz:{en:"The CFO opens every board deck with <b>MRR</b> (monthly recurring revenue): what all active subscribers pay per month. This time the board wants it split by plan.",
+       pt:"O CFO abre toda apresentação para o conselho com o <b>MRR</b> (receita recorrente mensal): quanto todos os assinantes ativos pagam por mês. Desta vez o conselho quer ver por plano."},
+  hint:{en:"An active subscription has no end date, which in SQL is <code>WHERE ended_at IS NULL</code>. Careful: <code>ended_at = NULL</code> doesn't work (try it and see). Then <code>GROUP BY plan</code> with <code>COUNT(*)</code> and <code>SUM(monthly_price)</code>.",
+        pt:"Uma assinatura ativa não tem data de fim, o que em SQL é <code>WHERE ended_at IS NULL</code>. Cuidado: <code>ended_at = NULL</code> não funciona (teste e veja). Depois <code>GROUP BY plan</code> com <code>COUNT(*)</code> e <code>SUM(monthly_price)</code>."}},
+ {lvl:"l1", chips:["DATE_TRUNC()","COUNT(DISTINCT)","AVG()"],
+  title:{en:"Are streaks hurting learning?", pt:"As sequências estão atrapalhando o aprendizado?"},
+  ask:{en:"For each month, show active users (anyone who watched something), sessions, total minutes, sessions per user, minutes per session and <b>minutes per user</b>.",
+       pt:"Para cada mês, mostre usuários ativos (quem assistiu alguma coisa), sessões, minutos totais, sessões por usuário, minutos por sessão e <b>minutos por usuário</b>."},
+  biz:{en:"Since learning streaks launched on Sep 15, the average session got much shorter. The Head of Content says \"people are learning less\" and wants to roll the feature back.",
+       pt:"Desde o lançamento das sequências de estudo em 15/set, a sessão média ficou bem mais curta. A Head de Conteúdo diz que \"as pessoas estão aprendendo menos\" e quer desligar a funcionalidade."},
+  hint:{en:"<code>DATE_TRUNC('month', started_at)</code> turns every timestamp into the first day of its month, so group by it (wrap it in <code>CAST(… AS DATE)</code> for a cleaner display). Active users = <code>COUNT(DISTINCT user_id)</code>. Ratios: <code>1.0 * COUNT(*) / COUNT(DISTINCT user_id)</code>, <code>AVG(minutes_watched)</code> and <code>1.0 * SUM(minutes_watched) / COUNT(DISTINCT user_id)</code>. The <code>1.0 *</code> avoids integer division in databases like PostgreSQL.",
+        pt:"<code>DATE_TRUNC('month', started_at)</code> transforma cada timestamp no primeiro dia do mês, então agrupe por ele (envolva com <code>CAST(… AS DATE)</code> para ficar mais limpo). Usuários ativos = <code>COUNT(DISTINCT user_id)</code>. Razões: <code>1.0 * COUNT(*) / COUNT(DISTINCT user_id)</code>, <code>AVG(minutes_watched)</code> e <code>1.0 * SUM(minutes_watched) / COUNT(DISTINCT user_id)</code>. O <code>1.0 *</code> evita divisão inteira em bancos como o PostgreSQL."}},
+ {lvl:"l2", chips:["LEFT JOIN","COUNT(DISTINCT)","%"],
+  title:{en:"Which channel brings people who pay?", pt:"Qual canal traz gente que paga?"},
+  ask:{en:"For users who signed up before <code>2026-11-23</code>, show by <code>acquisition_channel</code>: signups, users who became paying (they have any row in <code>subscriptions</code>), and the trial-to-paid rate (%).",
+       pt:"Para os usuários cadastrados antes de <code>2026-11-23</code>, mostre por <code>acquisition_channel</code>: cadastros, usuários que viraram pagantes (têm alguma linha em <code>subscriptions</code>) e a taxa de conversão do teste para pago (%)."},
+  biz:{en:"Instagram ads bring the most signups, so Marketing wants to move the YouTube budget there. But a signup is just a free trial: revenue only starts when someone subscribes.",
+       pt:"Os anúncios no Instagram trazem mais cadastros, então o Marketing quer mover a verba do YouTube para lá. Mas cadastro é só um teste grátis: a receita só começa quando alguém assina."},
+  hint:{en:"Start from <code>users</code> and <code>LEFT JOIN subscriptions s ON s.user_id = u.user_id</code>: people who never paid get NULL on the subscription side. <code>COUNT(DISTINCT u.user_id)</code> gives signups and <code>COUNT(DISTINCT s.user_id)</code> gives payers (<code>COUNT</code> skips NULLs, and <code>DISTINCT</code> handles people with several plan rows). <b>Why before Nov 23?</b> Later signups are still inside their 7-day trial.",
+        pt:"Comece por <code>users</code> e faça <code>LEFT JOIN subscriptions s ON s.user_id = u.user_id</code>: quem nunca pagou fica com NULL do lado da assinatura. <code>COUNT(DISTINCT u.user_id)</code> dá os cadastros e <code>COUNT(DISTINCT s.user_id)</code> dá os pagantes (<code>COUNT</code> ignora NULLs, e o <code>DISTINCT</code> resolve quem tem várias linhas de plano). <b>Por que antes de 23/nov?</b> Quem se cadastrou depois ainda está no teste de 7 dias."}},
+ {lvl:"l2", chips:["JOIN","COUNT(DISTINCT)","SUM / COUNT"],
+  title:{en:"Where should the content budget go?", pt:"Para onde deve ir a verba de conteúdo?"},
+  ask:{en:"For each course <code>category</code>, show the number of courses, unique viewers, total minutes watched and <b>minutes per course</b>. Sort by minutes per course.",
+       pt:"Para cada <code>category</code> de curso, mostre o número de cursos, espectadores únicos, minutos assistidos e <b>minutos por curso</b>. Ordene por minutos por curso."},
+  biz:{en:"Languages is the biggest catalog (12 of 36 courses), and the content team wants to record 6 more language courses next quarter. Before approving, the CEO wants to see how much each category is actually watched.",
+       pt:"Idiomas é o maior catálogo (12 de 36 cursos), e o time de conteúdo quer gravar mais 6 cursos de idiomas no próximo trimestre. Antes de aprovar, o CEO quer ver quanto cada categoria é assistida de verdade."},
+  hint:{en:"<code>JOIN</code> <code>watch_sessions</code> to <code>courses</code> on <code>course_id</code> and <code>GROUP BY c.category</code>. <code>COUNT(DISTINCT c.course_id)</code> counts courses (not sessions) and <code>COUNT(DISTINCT w.user_id)</code> counts viewers. Minutes per course = <code>1.0 * SUM(w.minutes_watched) / COUNT(DISTINCT c.course_id)</code>.",
+        pt:"Faça <code>JOIN</code> de <code>watch_sessions</code> com <code>courses</code> por <code>course_id</code> e <code>GROUP BY c.category</code>. <code>COUNT(DISTINCT c.course_id)</code> conta cursos (não sessões) e <code>COUNT(DISTINCT w.user_id)</code> conta espectadores. Minutos por curso = <code>1.0 * SUM(w.minutes_watched) / COUNT(DISTINCT c.course_id)</code>."}},
+ {lvl:"l3", chips:["WHERE … NOT IN (SELECT …)","IS NULL","GROUP BY"],
+  title:{en:"Who churned in November?", pt:"Quem cancelou em novembro?"},
+  ask:{en:"List the users who <b>churned</b> in November: they have a subscription that ended on or after <code>2026-11-01</code> and <b>no active subscription</b> today. Show <code>user_id</code>, channel, platform and churn date (their latest <code>ended_at</code>), newest first. How many are there?",
+       pt:"Liste os usuários que <b>cancelaram</b> em novembro: eles têm uma assinatura que terminou a partir de <code>2026-11-01</code> e <b>nenhuma assinatura ativa</b> hoje. Mostre <code>user_id</code>, canal, plataforma e data do cancelamento (o <code>ended_at</code> mais recente), do mais recente ao mais antigo. Quantos são?"},
+  biz:{en:"CRM is preparing a win-back campaign (\"come back with 50% off\") and needs the list of people who cancelled in November. Someone already counted 191 subscriptions that ended in November. Is that the number?",
+       pt:"O CRM está preparando uma campanha de reconquista (\"volte com 50% off\") e precisa da lista de quem cancelou em novembro. Alguém já contou 191 assinaturas encerradas em novembro. É esse o número?"},
+  hint:{en:"When someone changes plan, the old subscription row gets an <code>ended_at</code> and a new row starts, so an ended row isn't always a cancellation. Remove whoever still has an active row: <code>AND s.user_id NOT IN (SELECT user_id FROM subscriptions WHERE ended_at IS NULL)</code>. Then <code>GROUP BY</code> user with <code>MAX(s.ended_at)</code> so each person shows up once.",
+        pt:"Quando alguém muda de plano, a linha antiga ganha um <code>ended_at</code> e uma linha nova começa, então nem toda linha encerrada é um cancelamento. Tire quem ainda tem uma linha ativa: <code>AND s.user_id NOT IN (SELECT user_id FROM subscriptions WHERE ended_at IS NULL)</code>. Depois <code>GROUP BY</code> por usuário com <code>MAX(s.ended_at)</code> para cada pessoa aparecer uma vez só."}},
+ {lvl:"l3", chips:["subquery in FROM","COALESCE","CASE WHEN","IN (SELECT …)"],
+  title:{en:"What's the trial's \"aha moment\"?", pt:"Qual é o \"momento aha\" do teste grátis?"},
+  ask:{en:"For users who signed up before <code>2026-11-23</code>, add up the minutes they watched in their <b>first 7 days</b>. Group them into 0 min, 1–59 min, 1–3 h and 3 h or more, and show users, how many became paying, and the trial-to-paid rate (%).",
+       pt:"Para os usuários cadastrados antes de <code>2026-11-23</code>, some os minutos assistidos nos <b>primeiros 7 dias</b>. Agrupe em 0 min, 1–59 min, 1–3 h e 3 h ou mais, e mostre usuários, quantos viraram pagantes e a taxa de conversão (%)."},
+  biz:{en:"Product is redesigning the trial and needs a target for it: how much watching during the trial makes someone likely to pay?",
+       pt:"O time de Produto está redesenhando o teste grátis e precisa de uma meta: quanto alguém precisa assistir no teste para ter boa chance de pagar?"},
+  hint:{en:"Step 1, a subquery in the <code>FROM</code> with one row per user: <code>users u LEFT JOIN watch_sessions w</code> with <code>w.started_at &lt; u.signup_at + INTERVAL '7 days'</code> in the <code>ON</code>, and <code>COALESCE(SUM(w.minutes_watched), 0) AS trial_minutes</code> (<code>COALESCE</code> turns \"watched nothing\" from NULL into 0). Step 2: <code>CASE WHEN trial_minutes = 0 THEN '1. 0 min' WHEN trial_minutes &lt; 60 THEN '2. 1-59 min' …</code>, and count payers with <code>SUM(CASE WHEN user_id IN (SELECT user_id FROM subscriptions) THEN 1 ELSE 0 END)</code>. The numbers in the labels keep the groups in order.",
+        pt:"Passo 1, uma subconsulta no <code>FROM</code> com uma linha por usuário: <code>users u LEFT JOIN watch_sessions w</code> com <code>w.started_at &lt; u.signup_at + INTERVAL '7 days'</code> no <code>ON</code>, e <code>COALESCE(SUM(w.minutes_watched), 0) AS trial_minutes</code> (o <code>COALESCE</code> transforma o NULL de \"não assistiu nada\" em 0). Passo 2: <code>CASE WHEN trial_minutes = 0 THEN '1. 0 min' WHEN trial_minutes &lt; 60 THEN '2. 1-59 min' …</code>, e conte os pagantes com <code>SUM(CASE WHEN user_id IN (SELECT user_id FROM subscriptions) THEN 1 ELSE 0 END)</code>. Os números nos rótulos mantêm os grupos em ordem."}},
+ {lvl:"l4", chips:["LAG()","PARTITION BY","CASE WHEN"],
+  title:{en:"Did the new pricing page sell upgrades?", pt:"A nova página de preços vendeu upgrades?"},
+  ask:{en:"Count <b>upgrades</b> and <b>downgrades</b> per month. A plan change is a subscription row whose previous row (same user) had a different price: higher now = upgrade, lower now = downgrade.",
+       pt:"Conte <b>upgrades</b> e <b>downgrades</b> por mês. Uma mudança de plano é uma linha de assinatura cuja linha anterior (do mesmo usuário) tinha outro preço: mais caro agora = upgrade, mais barato agora = downgrade."},
+  biz:{en:"On Oct 1 the new pricing page started comparing the three plans side by side. The Pricing team wants to know if it moved people up, and whether it also pushed some down.",
+       pt:"Em 1º/out a nova página de preços passou a comparar os três planos lado a lado. O time de Pricing quer saber se ela fez as pessoas subirem de plano, e se também fez alguém descer."},
+  hint:{en:"In a subquery, put the same user's previous price next to each row: <code>LAG(monthly_price) OVER (PARTITION BY user_id ORDER BY started_at) AS previous_price</code>. A user's first subscription has no previous row, so its <code>previous_price</code> is NULL: filter those out. Outside, group by <code>DATE_TRUNC('month', started_at)</code> and count with <code>SUM(CASE WHEN monthly_price &gt; previous_price THEN 1 ELSE 0 END)</code>, and the same with <code>&lt;</code> for downgrades.",
+        pt:"Numa subconsulta, coloque ao lado de cada linha o preço anterior do mesmo usuário: <code>LAG(monthly_price) OVER (PARTITION BY user_id ORDER BY started_at) AS previous_price</code>. A primeira assinatura de cada usuário não tem linha anterior, então o <code>previous_price</code> dela é NULL: filtre essas. Fora, agrupe por <code>DATE_TRUNC('month', started_at)</code> e conte com <code>SUM(CASE WHEN monthly_price &gt; previous_price THEN 1 ELSE 0 END)</code>, e o mesmo com <code>&lt;</code> para os downgrades."}},
+ {lvl:"l4", chips:["FIRST_VALUE()","PARTITION BY","cohorts"],
+  title:{en:"Did streaks improve retention?", pt:"As sequências melhoraram a retenção?"},
+  ask:{en:"Group users by signup month (their <b>cohort</b>). For each cohort and each month since signup (0, 1, 2…), count the users who watched something, and show it as a % of month 0.",
+       pt:"Agrupe os usuários pelo mês de cadastro (a <b>coorte</b>). Para cada coorte e cada mês desde o cadastro (0, 1, 2…), conte os usuários que assistiram alguma coisa e mostre como % do mês 0."},
+  biz:{en:"The CEO's last question for the board: do people who joined after streaks launched (Sep 15) keep coming back more than earlier users? This is the classic <b>cohort retention</b> table.",
+       pt:"A última pergunta do CEO para o conselho: quem chegou depois do lançamento das sequências (15/set) continua voltando mais do que os usuários anteriores? Esta é a clássica tabela de <b>retenção por coorte</b>."},
+  hint:{en:"In a subquery, <code>JOIN users u</code> with <code>watch_sessions w</code> and group by two things: <code>CAST(DATE_TRUNC('month', u.signup_at) AS DATE) AS cohort</code> and <code>EXTRACT(MONTH FROM w.started_at) - EXTRACT(MONTH FROM u.signup_at) AS month_n</code> (fine here because all the data is in 2026), counting <code>COUNT(DISTINCT w.user_id) AS active_users</code>. Outside, <code>FIRST_VALUE(active_users) OVER (PARTITION BY cohort ORDER BY month_n)</code> returns each cohort's month-0 count: divide by it and multiply by <code>100.0</code>. Then compare the month-1 rows across cohorts.",
+        pt:"Numa subconsulta, faça <code>JOIN</code> de <code>users u</code> com <code>watch_sessions w</code> e agrupe por duas coisas: <code>CAST(DATE_TRUNC('month', u.signup_at) AS DATE) AS cohort</code> e <code>EXTRACT(MONTH FROM w.started_at) - EXTRACT(MONTH FROM u.signup_at) AS month_n</code> (funciona aqui porque todos os dados são de 2026), contando <code>COUNT(DISTINCT w.user_id) AS active_users</code>. Fora, <code>FIRST_VALUE(active_users) OVER (PARTITION BY cohort ORDER BY month_n)</code> traz o número do mês 0 de cada coorte: divida por ele e multiplique por <code>100.0</code>. Depois compare as linhas do mês 1 entre as coortes."}}
+];
+
+const T = {
+  en:{
+    kicker:"SQL for Product Analytics · Week 3", title:"The Subscription Health Check", back:"All cases",
+    bannerAlt:"Edora, the fictional e-learning streaming platform in this case: \"Learn anything. Stream everything.\"",
+    subtitle:"8 real business questions, from your first GROUP BY to window functions. Write SQL right here in your browser. Nothing to install, no account needed.",
+    caseTitle:"The case", period:"Period:", engine:"Engine:", howtoTitle:"How to play",
+    schemaTitle:"The data", usersDesc:"· one row per signup (5,699)", subsDesc:"· one row per plan period (1,660)",
+    sessionsDesc:"· one row per viewing session (55,145)", coursesDesc:"· one row per course (36)",
+    c_user_id:"Unique user id", c_signup_at:"When the account (and the free trial) started",
+    c_subscription_id:"Unique subscription id", c_fk_user:"Who → users.user_id", c_monthly_price:"Price per month (R$)",
+    c_started_at:"When this plan started", c_ended_at:"When it ended (cancellation or plan change). NULL = still active",
+    c_session_id:"Unique session id", c_fk_course:"What they watched → courses.course_id", c_session_start:"When the session started",
+    c_minutes:"Minutes watched in the session", c_course_id:"Unique course id", c_title:"Course title", c_released_at:"When the course was published",
+    solLocked:"🔒 Solution & takeaways: released next week.",
+    hint:"💡 Hint", solution:"✅ Solution & takeaways", loadEditor:"Open in editor ↗", takeaways:"Takeaways",
+    run:"▶ Run", reset:"Reset", loading:"Loading database…", ready:"Database ready", preview:"Peek at the data:",
+    noResults:"Run a query to see results here.", noRows:"Query ran successfully: no rows returned.",
+    rows:n=>`${n.toLocaleString('en')} row${n===1?'':'s'}`, shown:(a,b)=>`showing first ${a} of ${b.toLocaleString('en')} rows`,
+    privacy:"Everything runs locally in your browser (DuckDB compiled to WebAssembly). Your queries never leave this page.",
+    footer:"Synthetic data generated for teaching. Edora is a fictional company.", createdBy:"Created by",
+    starter:"-- Welcome! Write your SQL here and press Ctrl/⌘ + Enter.\n-- Try this first, then start with Q1:\n\nSELECT *\nFROM subscriptions\nLIMIT 10;"
+  },
+  pt:{
+    kicker:"SQL para Product Analytics · Semana 3", title:"O Check-up das Assinaturas", back:"Todos os cases",
+    bannerAlt:"Edora, a plataforma fictícia de streaming de cursos deste case: \"Learn anything. Stream everything.\"",
+    subtitle:"8 perguntas reais de negócio, do primeiro GROUP BY até funções de janela. Escreva SQL aqui mesmo no navegador. Sem instalar nada, sem criar conta.",
+    caseTitle:"O case", period:"Período:", engine:"Banco:", howtoTitle:"Como jogar",
+    schemaTitle:"Os dados", usersDesc:"· uma linha por cadastro (5.699)", subsDesc:"· uma linha por período de plano (1.660)",
+    sessionsDesc:"· uma linha por sessão assistida (55.145)", coursesDesc:"· uma linha por curso (36)",
+    c_user_id:"Id único do usuário", c_signup_at:"Quando a conta (e o teste grátis) começou",
+    c_subscription_id:"Id único da assinatura", c_fk_user:"Quem → users.user_id", c_monthly_price:"Preço por mês (R$)",
+    c_started_at:"Quando este plano começou", c_ended_at:"Quando terminou (cancelamento ou troca de plano). NULL = ainda ativa",
+    c_session_id:"Id único da sessão", c_fk_course:"O que assistiu → courses.course_id", c_session_start:"Quando a sessão começou",
+    c_minutes:"Minutos assistidos na sessão", c_course_id:"Id único do curso", c_title:"Título do curso", c_released_at:"Quando o curso foi publicado",
+    solLocked:"🔒 Solução e conclusões: saem na semana que vem.",
+    hint:"💡 Dica", solution:"✅ Solução e conclusões", loadEditor:"Abrir no editor ↗", takeaways:"Conclusões",
+    run:"▶ Executar", reset:"Limpar", loading:"Carregando banco…", ready:"Banco pronto", preview:"Espiar os dados:",
+    noResults:"Execute uma consulta para ver os resultados aqui.", noRows:"Consulta executada: nenhuma linha retornada.",
+    rows:n=>`${n.toLocaleString('pt-BR')} linha${n===1?'':'s'}`, shown:(a,b)=>`exibindo as primeiras ${a} de ${b.toLocaleString('pt-BR')} linhas`,
+    privacy:"Tudo roda localmente no seu navegador (DuckDB compilado para WebAssembly). Suas consultas não saem desta página.",
+    footer:"Dados sintéticos gerados para fins didáticos. A Edora é uma empresa fictícia.", createdBy:"Criado por",
+    starter:"-- Bem-vindo(a)! Escreva seu SQL aqui e aperte Ctrl/⌘ + Enter.\n-- Teste isto primeiro e depois comece pela P1:\n\nSELECT *\nFROM subscriptions\nLIMIT 10;"
+  }
+};
+
+let lang = 'pt', db = null, dbReady = false, loadPct = null;
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const editor = $('#editor'), hl = $('#hl');
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+// ---------- SQL syntax highlighting ----------
+const KW = new Set(('SELECT FROM WHERE AND OR NOT IN IS NULL AS ON JOIN LEFT RIGHT INNER OUTER FULL CROSS NATURAL USING '+
+  'GROUP BY ORDER HAVING LIMIT OFFSET DISTINCT ALL CASE WHEN THEN ELSE END WITH RECURSIVE UNION EXCEPT INTERSECT '+
+  'ASC DESC NULLS FIRST LAST BETWEEN LIKE GLOB ESCAPE EXISTS OVER PARTITION WINDOW FILTER ROWS RANGE GROUPS UNBOUNDED '+
+  'PRECEDING FOLLOWING CURRENT ROW CAST COLLATE INSERT INTO VALUES UPDATE SET DELETE CREATE TEMP TABLE VIEW DROP '+
+  'INDEX IF TRUE FALSE INTEGER TEXT REAL NUMERIC QUALIFY ILIKE INTERVAL EXCLUDE DATE TIMESTAMP VARCHAR BIGINT DOUBLE DECIMAL BOOLEAN').split(' '));
+const TOKEN = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?|`[^`]*`?)|(\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|(<>|<=|>=|!=|==|\|\||[-+*\/%<>=])|([(),;.])/gi;
+function highlight(src){
+  let out = '', last = 0, m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(src))){
+    out += esc(src.slice(last, m.index));
+    const t = esc(m[0]); let c;
+    if (m[1]) c = 'com'; else if (m[2]) c = 'str'; else if (m[3]) c = 'id'; else if (m[4]) c = 'num';
+    else if (m[5]) c = KW.has(m[5].toUpperCase()) ? 'kw' : (/^\s*\(/.test(src.slice(TOKEN.lastIndex)) ? 'fn' : '');
+    else if (m[6]) c = 'op'; else c = 'p';
+    out += c ? `<span class="tk-${c}">${t}</span>` : t;
+    last = TOKEN.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+function syncHL(){
+  // trailing newline needs a placeholder so the <pre> keeps the same height as the textarea
+  hl.innerHTML = highlight(editor.value) + (editor.value.endsWith('\n') ? ' ' : '');
+  syncScroll();
+}
+function syncScroll(){ hl.scrollTop = editor.scrollTop; hl.scrollLeft = editor.scrollLeft; }
+function setCode(v){ editor.value = v; editor.scrollTop = editor.scrollLeft = 0; syncHL(); }
+editor.addEventListener('input', syncHL);
+editor.addEventListener('scroll', syncScroll);
+
+// ---------- Editing helpers (keep native undo/redo working via execCommand) ----------
+const IND = '  ';
+function replaceRange(start, end, text){
+  editor.focus();
+  editor.setSelectionRange(start, end);
+  if (!document.execCommand('insertText', false, text)){
+    editor.setRangeText(text, start, end, 'end');
+    editor.dispatchEvent(new Event('input'));
+  }
+  const p = start + text.length; editor.setSelectionRange(p, p);   // browsers disagree on where the caret lands
+}
+const lineStart = (v, i) => v.lastIndexOf('\n', i - 1) + 1;
+// Apply fn to every line touched by the selection, keeping the selection on the same text
+function editLines(fn){
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
+  const from = lineStart(v, s);
+  const endPos = (e > s && v[e - 1] === '\n') ? e - 1 : e;   // a selection ending at column 0 excludes that line
+  let to = v.indexOf('\n', endPos); if (to < 0) to = v.length;
+  const lines = v.slice(from, to).split('\n'), changed = lines.map(fn);
+  const block = changed.join('\n');
+  if (block === lines.join('\n')) return;
+  const d0 = changed[0].length - lines[0].length;
+  replaceRange(from, to, block);
+  const ns = Math.max(from, s + d0), ne = Math.max(ns, e + block.length - (to - from));
+  editor.setSelectionRange(ns, s === e ? ns : ne);
+}
+const indentLine = l => IND + l;
+const outdentLine = l => l.replace(/^( {1,2}|\t)/, '');
+
+editor.addEventListener('keydown', e => {
+  const v = editor.value, s = editor.selectionStart, en = editor.selectionEnd, mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === 'Enter'){ e.preventDefault(); run(); return; }
+  if (e.key === 'Escape'){ editor.blur(); return; }                       // lets keyboard users leave the editor
+  if (mod && e.key === '/'){                                               // toggle -- comment
+    e.preventDefault();
+    const sel = v.slice(lineStart(v, s), Math.max(en, s));
+    const lines = sel.split('\n').filter(l => l.trim());
+    const allCommented = lines.length && lines.every(l => /^\s*--/.test(l));
+    editLines(l => !l.trim() ? l : allCommented ? l.replace(/^(\s*)-- ?/, '$1') : l.replace(/^(\s*)/, '$1-- '));
+    return;
+  }
+  if (e.key === 'Tab' && !mod && !e.altKey){
+    e.preventDefault();
+    if (e.shiftKey) editLines(outdentLine);
+    else if (v.slice(s, en).includes('\n')) editLines(indentLine);
+    else { const col = s - lineStart(v, s); replaceRange(s, en, ' '.repeat(IND.length - (col % IND.length))); }
+    return;
+  }
+  if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey && !e.isComposing){
+    e.preventDefault();
+    const ls = lineStart(v, s), cur = v.slice(ls, s);
+    const indent = cur.match(/^\s*/)[0];
+    const opens = /\(\s*$/.test(cur);
+    if (opens && v[en] === ')'){                                           // (|)  →  (\n  |\n)
+      replaceRange(s, en, '\n' + indent + IND + '\n' + indent);
+      const p = s + 1 + indent.length + IND.length; editor.setSelectionRange(p, p);
+    } else replaceRange(s, en, '\n' + indent + (opens ? IND : ''));
+    return;
+  }
+  if (e.key === 'Backspace' && s === en && s > 0 && !mod && !e.altKey){
+    const before = v.slice(lineStart(v, s), s);
+    if (before.length && /^ +$/.test(before)){                             // delete back to previous indent stop
+      e.preventDefault();
+      const n = before.length % IND.length || IND.length;
+      replaceRange(s - n, s, '');
+    }
+  }
+});
+
+function renderQuestions(){
+  const open = new Set([...$$('#questions details[open]')].map(d => d.dataset.key));
+  let html = '', last = '';
+  Q.forEach((q, i) => {
+    const n = i + 1;
+    if (q.lvl !== last){ html += `<div class="level"><h3 style="color:var(--${q.lvl})">${LEVELS[q.lvl][lang]}</h3><div class="rule"></div></div>`; last = q.lvl; }
+    const lbl = (lang === 'pt' ? 'P' : 'Q') + n;
+    html += `<section class="card q ${q.lvl}">
+      <div class="qhead"><span class="qnum">${lbl}</span><h4>${q.title[lang]}</h4></div>
+      <div class="chips">${q.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="biz"><b>${lang === 'pt' ? 'Contexto' : 'Context'}:</b> ${q.biz[lang]}</div>
+      <p>${q.ask[lang]}</p>
+      <details data-key="h${n}" ${open.has('h'+n)?'open':''}><summary>${T[lang].hint}</summary><div class="inner">${q.hint[lang]}</div></details>
+      ${SOL ? `<details class="sol" data-key="s${n}" ${open.has('s'+n)?'open':''}><summary>${T[lang].solution}</summary><div class="inner">
+        <pre class="sql">${highlight(SOL[i])}</pre>
+        <button class="btn" data-load="${i}">${T[lang].loadEditor}</button>
+        <div class="takeaway"><b>${T[lang].takeaways}</b><ul>${TAKE[i][lang].map(t => `<li>${t}</li>`).join('')}</ul></div>
+      </div></details>` : `<div class="locked">${T[lang].solLocked}</div>`}
+    </section>`;
+  });
+  $('#questions').innerHTML = html;
+  $$('[data-load]').forEach(b => b.addEventListener('click', () => {
+    setCode(SOL[+b.dataset.load]);
+    $('.ide').scrollIntoView({behavior:'smooth', block:'start'}); run();
+  }));
+}
+
+function applyLang(l){
+  const prevStarter = T[lang].starter;
+  lang = T[l] ? l : 'pt';
+  document.documentElement.lang = lang;
+  $$('[data-i18n]').forEach(el => { const v = T[lang][el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
+  $$('[data-setlang]').forEach(b => b.classList.toggle('on', b.dataset.setlang === lang));
+  $('#banner').alt = T[lang].bannerAlt;
+  $('#back').href = '../#' + lang;
+  if (!editor.value.trim() || editor.value === prevStarter) setCode(T[lang].starter);
+  if (!$('#results table') && !$('#results .error')) $('#results').innerHTML = `<div class="empty">${T[lang].noResults}</div>`;
+  setStatus(dbReady ? 'ready' : 'loading', dbReady);
+  renderQuestions();
+  try { localStorage.setItem('wk1-lang', lang); } catch(e) {}
+  if (location.hash !== '#' + lang) { try { history.replaceState(null, '', '#' + lang); } catch(e) {} }
+}
+function setStatus(key, ok){ const s = $('#status'); s.textContent = (key === 'loading' && loadPct != null) ? `${T[lang].loading} ${loadPct}%` : (T[lang][key] || key); s.classList.toggle('ok', !!ok); }
+
+function render(res, ms){
+  const box = $('#results'); box.innerHTML = '';
+  $('#timing').textContent = ms != null ? `${ms.toFixed(0)} ms` : '';
+  if (!res || !res.numCols){ box.innerHTML = `<div class="empty">${T[lang].noRows}</div>`; $('#rowcount').textContent=''; return; }
+  const fields = res.schema.fields, cols = fields.map((f, c) => res.getChildAt(c));
+  const columns = fields.map(f => f.name);
+  const values = [];
+  for (let r = 0; r < res.numRows; r++) values.push(cols.map((v, c) => cell(v.get(r), fields[c].type)));
+  const MAX = 500, shown = values.slice(0, MAX);
+  const t = document.createElement('table');
+  const thead = t.createTHead().insertRow();
+  columns.forEach(c => { const th = document.createElement('th'); th.textContent = c; thead.appendChild(th); });
+  const tb = t.createTBody();
+  shown.forEach(r => { const tr = tb.insertRow(); r.forEach(v => { const td = tr.insertCell();
+    if (v === null){ td.textContent = 'NULL'; td.className = 'null'; }
+    else { td.textContent = v.text; if (v.num) td.className = 'num'; } }); });
+  box.appendChild(t);
+  $('#rowcount').textContent = values.length > MAX ? T[lang].shown(MAX, values.length) : T[lang].rows(values.length);
+}
+
+// Arrow value -> {text, num}. DuckDB returns BIGINT as BigInt, DECIMAL/HUGEINT as 32-bit words,
+// TIMESTAMP/DATE as epoch milliseconds (or Date), so format them the way a SQL client would.
+const pad = n => String(n).padStart(2, '0');
+function fmtTs(ms, withTime){
+  const d = new Date(Number(ms)); if (isNaN(d)) return String(ms);
+  const day = `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
+  return withTime ? `${day} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}` : day;
+}
+function decToStr(words, scale){
+  let n = 0n; for (let i = words.length - 1; i >= 0; i--) n = (n << 32n) + BigInt(words[i] >>> 0);
+  if (words[words.length - 1] & 0x80000000) n -= 1n << BigInt(words.length * 32);
+  const neg = n < 0n; let t = (neg ? -n : n).toString();
+  if (scale > 0){ t = t.padStart(scale + 1, '0'); t = t.slice(0, -scale) + '.' + t.slice(-scale); }
+  return (neg ? '-' : '') + t;
+}
+function cell(v, type){
+  if (v === null || v === undefined) return null;
+  const kind = String(type);
+  if (/^Timestamp/i.test(kind)) return {text: fmtTs(v instanceof Date ? v.getTime() : v, true)};
+  if (/^Date/i.test(kind)) return {text: fmtTs(v instanceof Date ? v.getTime() : v, false)};
+  if (/^Decimal/i.test(kind) && typeof v === 'object') return {text: decToStr(v, type.scale || 0), num: true};
+  if (typeof v === 'bigint') return {text: v.toString(), num: true};
+  if (typeof v === 'number') return {text: String(v), num: true};
+  if (typeof v === 'boolean') return {text: String(v)};
+  if (typeof v === 'object') return {text: JSON.stringify(v.toJSON ? v.toJSON() : v, (k, x) => typeof x === 'bigint' ? x.toString() : x)};
+  return {text: String(v)};
+}
+
+// Split on top-level ';' (ignoring ones inside strings/comments) so several statements run in order
+// and the last one's result is shown, like a SQL client does.
+function splitStatements(src){
+  const out = []; let start = 0, m; TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(src))) if (m[0] === ';'){ out.push(src.slice(start, m.index)); start = TOKEN.lastIndex; }
+  out.push(src.slice(start));
+  return out.filter(q => q.replace(/--[^\n]*|\/\*[\s\S]*?(\*\/|$)/g, '').trim());
+}
+
+let running = false;
+async function run(){
+  if (!dbReady || running) return;
+  const sel = editor.value.substring(editor.selectionStart, editor.selectionEnd);
+  const sql = (sel.trim() ? sel : editor.value);
+  const t0 = performance.now();
+  running = true; $('#run').disabled = true;
+  try { let res = null; for (const q of splitStatements(sql)) res = await db.query(q); render(res, performance.now() - t0); }
+  catch(e){ $('#results').innerHTML = ''; const d = document.createElement('div'); d.className='error'; d.textContent = '⚠ ' + e.message; $('#results').appendChild(d); $('#rowcount').textContent=''; $('#timing').textContent=''; }
+  finally { running = false; $('#run').disabled = false; }
+}
+
+$$('[data-quick]').forEach(b => b.addEventListener('click', () => { setCode(b.dataset.quick); run(); }));
+$$('[data-setlang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.setlang)));
+$('#run').addEventListener('click', run);
+$('#reset').addEventListener('click', () => { setCode(T[lang].starter); $('#results').innerHTML = `<div class="empty">${T[lang].noResults}</div>`; $('#rowcount').textContent=''; $('#timing').textContent=''; });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (T[h] && h !== lang) applyLang(h); });
+
+(function(){
+  let l = location.hash.slice(1);
+  if (!T[l]) { try { l = localStorage.getItem('wk1-lang'); } catch(e) { l = null; } }
+  if (!T[l]) l = (navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en';
+  applyLang(l);
+})();
+
+// ---------- DuckDB (WebAssembly, loaded from jsDelivr; version pinned) ----------
+const DUCKDB = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0';
+(async () => {
+  try {
+    const FILES = ['users.csv', 'subscriptions.csv', 'watch_sessions.csv', 'courses.csv'];
+    const csvs = Promise.all(FILES.map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); })));
+    const duckdb = await import(DUCKDB + '/+esm');
+    const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+    // a worker can't be started straight from another origin, so wrap the CDN script in a local blob
+    const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], {type: 'text/javascript'}));
+    const ddb = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(workerUrl));
+    await ddb.instantiate(bundle.mainModule, bundle.pthreadWorker, p => {
+      if (p.bytesTotal > 0){ loadPct = Math.min(99, Math.round(100 * p.bytesLoaded / p.bytesTotal)); if (!dbReady) setStatus('loading'); }
+    });
+    URL.revokeObjectURL(workerUrl);
+    const texts = await csvs;
+    for (let i = 0; i < FILES.length; i++) await ddb.registerFileText(FILES[i], texts[i]);
+    db = await ddb.connect();
+    await db.query(`
+      CREATE TABLE users (user_id INTEGER PRIMARY KEY, signup_at TIMESTAMP NOT NULL, acquisition_channel VARCHAR NOT NULL, platform VARCHAR NOT NULL);
+      CREATE TABLE courses (course_id INTEGER PRIMARY KEY, title VARCHAR NOT NULL, category VARCHAR NOT NULL, released_at DATE NOT NULL);
+      CREATE TABLE subscriptions (subscription_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, plan VARCHAR NOT NULL, monthly_price DECIMAL(10,2) NOT NULL, started_at TIMESTAMP NOT NULL, ended_at TIMESTAMP);
+      CREATE TABLE watch_sessions (session_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, course_id INTEGER NOT NULL, started_at TIMESTAMP NOT NULL, minutes_watched INTEGER NOT NULL);
+      INSERT INTO users          SELECT * FROM read_csv('users.csv',          header = true, columns = {'user_id':'INTEGER','signup_at':'TIMESTAMP','acquisition_channel':'VARCHAR','platform':'VARCHAR'});
+      INSERT INTO courses        SELECT * FROM read_csv('courses.csv',        header = true, columns = {'course_id':'INTEGER','title':'VARCHAR','category':'VARCHAR','released_at':'DATE'});
+      INSERT INTO subscriptions  SELECT * FROM read_csv('subscriptions.csv',  header = true, columns = {'subscription_id':'INTEGER','user_id':'INTEGER','plan':'VARCHAR','monthly_price':'DECIMAL(10,2)','started_at':'TIMESTAMP','ended_at':'TIMESTAMP'});
+      INSERT INTO watch_sessions SELECT * FROM read_csv('watch_sessions.csv', header = true, columns = {'session_id':'INTEGER','user_id':'INTEGER','course_id':'INTEGER','started_at':'TIMESTAMP','minutes_watched':'INTEGER'});`);
+    dbReady = true; $('#run').disabled = false; setStatus('ready', true);
+  } catch(e){ console.error(e); setStatus('⚠ ' + (e && e.message || e)); }
+})();
+
+// theme toggle
+(function(){
+  const btn = document.getElementById('theme');
+  const paint = () => { const d = document.documentElement.getAttribute('data-theme') === 'dark';
+    btn.textContent = d ? '☀' : '☾'; btn.title = d ? 'Light mode' : 'Dark mode'; btn.setAttribute('aria-label', btn.title); };
+  btn.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('sqlpa-theme', next); } catch(e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

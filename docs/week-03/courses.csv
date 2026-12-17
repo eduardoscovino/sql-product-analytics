@@ -1,0 +1,37 @@
+course_id,title,category,released_at
+1,SQL for Beginners,data_ai,2025-11-29
+2,Python for Data Analysis,data_ai,2025-07-17
+3,Intro to Machine Learning,data_ai,2026-03-21
+4,Power BI from Zero,data_ai,2026-10-20
+5,Statistics Without Fear,data_ai,2026-03-21
+6,JavaScript Essentials,programming,2025-05-22
+7,Web Development Bootcamp,programming,2026-04-21
+8,Git & GitHub,programming,2025-07-24
+9,React in Practice,programming,2026-10-20
+10,APIs Explained,programming,2025-03-08
+11,UX Fundamentals,design,2025-01-21
+12,Figma for Everyone,design,2025-08-11
+13,Design Systems,design,2026-04-29
+14,Product Design Portfolio,design,2025-08-02
+15,Product Management 101,business,2026-02-27
+16,Excel for Business,business,2025-11-27
+17,Finance for Non-Finance People,business,2025-03-20
+18,Negotiation Skills,business,2026-04-06
+19,OKRs in Practice,business,2026-02-15
+20,Leadership for New Managers,business,2025-04-09
+21,Digital Marketing Basics,marketing,2025-06-12
+22,SEO in 30 Days,marketing,2025-04-26
+23,Copywriting That Converts,marketing,2025-12-28
+24,Growth Marketing,marketing,2025-04-18
+25,English A1,languages,2026-01-03
+26,English A2,languages,2026-04-17
+27,English B1,languages,2025-01-26
+28,English for Meetings,languages,2025-04-09
+29,Spanish A1,languages,2025-05-30
+30,Spanish A2,languages,2025-06-18
+31,Spanish B1,languages,2025-11-11
+32,French A1,languages,2025-12-28
+33,French A2,languages,2025-02-17
+34,German A1,languages,2026-03-10
+35,Italian A1,languages,2026-01-06
+36,Japanese A1,languages,2025-09-18

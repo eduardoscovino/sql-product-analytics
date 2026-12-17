@@ -28,13 +28,21 @@ Fictional app "Trilha" (language learning). Tables `users` (9,000 rows) and `eve
 - Q7 running total of paying customers (crossed 200 on Oct 28) · Q8 rank channels by paying customers within each country (`RANK() OVER (PARTITION BY country …)`: organic/referral win everywhere, paid_social #1 in signups but last in paying in BR/MX/AR, tie in CO, CL has no paid_social customers)
 Generator: `generators/week01_signup_funnel.py 5` (seed 5).
 
-## Week 02: Orders & Repeat Customers (built, solutions locked)
+## Week 02: Orders & Repeat Customers
 Fictional "Kumo Kitchen" (pan-Asian delivery-only kitchen in São Paulo; "kumo" = cloud, as in cloud kitchen) launched its own ordering app on 2026-09-01. WELCOME30 coupon (30% off first order) + influencer campaign from 2026-10-01; ramen line launched 2026-10-15. Period 2026-09-01 → 2026-11-30. Tables `customers` (6,145), `orders` (8,100), `order_items` (19,791), `menu` (29); money in R$ as DECIMAL(10,2), `coupon_code` NULL = no coupon.
 - Q1 revenue by status (delivered R$ 506k vs R$ 540k incl. cancelled) · Q2 coupons, NULL group (WELCOME30 2,286 orders vs 2,105 customers: reuse bug)
 - Q3 November gross sales by category, 3-table JOIN (ramen #2 behind sushi) · Q4 Oct signups, revenue per customer by channel, LEFT JOIN with status in ON (referral R$ 129.73 vs influencer R$ 76.89)
 - Q5 dishes with no November sales, NOT IN (4; trap: Matcha tiramisu added 2026-11-30) · Q6 repeat rate of Oct first-orders, WELCOME30 34.3% vs full price 60.9%
 - Q7 7-day moving average, ROWS BETWEEN (R$ 3,878 → 6,489 → 8,288; flattening in late Nov) · Q8 days 1st→2nd order, ROW_NUMBER/LAG + PARTITION BY (median 10, 70.4% within 14 days)
 Generator: `generators/week02_repeat_orders.py 7` (seed 7, writes the CSVs to `docs/week-02/`). Banner is a PIL-drawn placeholder (`pictures/kumo_banner.png`).
+
+## Week 03: The Subscription Health Check (built, solutions locked)
+Fictional "Edora" (streaming platform for online video courses): 7-day free trial, then monthly plans basic R$ 29.90 / plus R$ 49.90 / pro R$ 89.90. Learning streaks (daily goal) launched 2026-09-15; new pricing page comparing plans on 2026-10-01. Period 2026-06-01 → 2026-11-30. Tables `users` (5,699), `subscriptions` (1,660; one row per plan period, `ended_at` NULL = active, a plan change closes one row and opens another), `watch_sessions` (55,145), `courses` (36).
+- Q1 MRR by plan, IS NULL (R$ 53,983; plus 43%) · Q2 monthly engagement, DATE_TRUNC (sessions 35 → 21 min, but minutes per user flat ~200: streaks didn't hurt)
+- Q3 trial-to-paid by channel, LEFT JOIN (instagram_ads 11.5% vs youtube 36.2%, referral 43.5%) · Q4 minutes per course by category (languages 12 courses, 12.7k min/course vs data_ai 79.7k)
+- Q5 November churners, NOT IN active (78 people, not 191 ended rows: 109 are plan changes) · Q6 trial minutes buckets vs conversion, subquery + COALESCE (0 min 3.3% → 3h+ 61.4%)
+- Q7 upgrades/downgrades per month, LAG + PARTITION BY (upgrades 17 → 54 → 82 after Oct 1) · Q8 cohort retention, FIRST_VALUE (month-1 ~47% for Jun–Aug vs ~53% for Sep–Oct)
+Generator: `generators/week03_subscriptions.py 5` (seed 5, writes the CSVs to `docs/week-03/`). Banner is a PIL-drawn placeholder (`pictures/edora_banner.png`).
 
 ## How pages are built
 `templates/week-NN.html` holds the page (questions/text in the `Q` array, PT+EN; no answers). Answers live in `solutions/`, which is **gitignored** (local only, never pushed): `week-NN-<theme>.sql` (split by `-- QN ---` markers) and `week-NN-takeaways.json` (`[{"en":[...],"pt":[...]}, …]`, one per question). `python build.py NN` writes `docs/week-NN/index.html` with solutions **locked** (hints only, no answers in the HTML). The following week, `python build.py NN --solutions` releases them. Never edit the docs HTML directly.
