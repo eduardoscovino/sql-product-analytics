@@ -11,7 +11,7 @@
   :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#1f6f5c;--accent-soft:#e3f0ec;--chip:#efede8}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
-  .wrap{max-width:1040px;margin:0 auto;padding:36px 20px 60px}
+  .wrap{max-width:1200px;margin:0 auto;padding:36px 20px 60px}
   header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
   .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
   h1{font-size:34px;line-height:1.15;margin:6px 0 8px;letter-spacing:-.01em}
@@ -23,7 +23,9 @@
   .lang button{border:0;background:none;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
   .lang button.on{background:var(--ink);color:var(--bg)}
 
-  .cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  .cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  @media (max-width:1000px){ .cases{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:560px){ .cases{grid-template-columns:1fr} }
   .case{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
   a.case:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.08)}
   a.case:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -33,7 +35,7 @@
   .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .tag{font-family:'JetBrains Mono',monospace;font-size:11.5px;border-radius:6px;padding:2px 7px;background:var(--chip);color:var(--muted)}
   .tag.wk{background:var(--accent-soft);color:var(--accent)}
-  .case h2{font-size:19px;line-height:1.25;margin:2px 0 0}
+  .case h2{font-size:18px;line-height:1.25;margin:2px 0 0}
   .case p{margin:0;color:var(--muted);font-size:14px}
   .cta{margin-top:auto;padding-top:6px;font-weight:600;font-size:14px;color:var(--accent)}
   .case.soon{border-style:dashed;background:transparent}
@@ -112,10 +114,20 @@
       </div>
     </a>
 
-    <div class="case soon" aria-disabled="true">
-      <div class="pic">03</div>
+    <a class="case" data-href="week-03/">
+      <div class="pic"><img src="pictures/week-03-edora-720.webp" width="720" height="405" alt="" data-alt-pt="Edora, plataforma fictícia de streaming de cursos" data-alt-en="Edora, a fictional e-learning streaming platform"></div>
       <div class="body">
-        <div class="meta"><span class="tag"><span data-l="pt">Semana 03</span><span data-l="en">Week 03</span></span></div>
+        <div class="meta"><span class="tag wk"><span data-l="pt">Semana 03</span><span data-l="en">Week 03</span></span><span class="tag"><span data-l="pt">8 perguntas</span><span data-l="en">8 questions</span></span><span class="tag">Edora</span></div>
+        <h2><span data-l="pt">O Check-up das Assinaturas</span><span data-l="en">The Subscription Health Check</span></h2>
+        <p><span data-l="pt">A Edora, uma plataforma de streaming de cursos, precisa de um check-up para o conselho. Meça MRR, conversão do teste grátis, engajamento, churn, upgrades e retenção por coorte.</span><span data-l="en">Edora, an e-learning streaming platform, needs a health check for the board. Measure MRR, trial conversion, engagement, churn, upgrades and cohort retention.</span></p>
+        <span class="cta"><span data-l="pt">Começar o case →</span><span data-l="en">Start the case →</span></span>
+      </div>
+    </a>
+
+    <div class="case soon" aria-disabled="true">
+      <div class="pic">04</div>
+      <div class="body">
+        <div class="meta"><span class="tag"><span data-l="pt">Semana 04</span><span data-l="en">Week 04</span></span></div>
         <h2><span data-l="pt">Em breve</span><span data-l="en">Coming soon</span></h2>
         <p><span data-l="pt">Um novo case de produto toda semana.</span><span data-l="en">A new product case every week.</span></p>
       </div>
