@@ -36,13 +36,21 @@ Fictional "Kumo Kitchen" (pan-Asian delivery-only kitchen in São Paulo; "kumo" 
 - Q7 7-day moving average, ROWS BETWEEN (R$ 3,878 → 6,489 → 8,288; flattening in late Nov) · Q8 days 1st→2nd order, ROW_NUMBER/LAG + PARTITION BY (median 10, 70.4% within 14 days)
 Generator: `generators/week02_repeat_orders.py 7` (seed 7, writes the CSVs to `docs/week-02/`). Banner is a PIL-drawn placeholder (`pictures/kumo_banner.png`).
 
-## Week 03: The Subscription Health Check (built, solutions locked)
+## Week 03: The Subscription Health Check
 Fictional "Edora" (streaming platform for online video courses): 7-day free trial, then monthly plans basic R$ 29.90 / plus R$ 49.90 / pro R$ 89.90. Learning streaks (daily goal) launched 2026-09-15; new pricing page comparing plans on 2026-10-01. Period 2026-06-01 → 2026-11-30. Tables `users` (5,699), `subscriptions` (1,660; one row per plan period, `ended_at` NULL = active, a plan change closes one row and opens another), `watch_sessions` (55,145), `courses` (36).
 - Q1 MRR by plan, IS NULL (R$ 53,983; plus 43%) · Q2 monthly engagement, DATE_TRUNC (sessions 35 → 21 min, but minutes per user flat ~200: streaks didn't hurt)
 - Q3 trial-to-paid by channel, LEFT JOIN (instagram_ads 11.5% vs youtube 36.2%, referral 43.5%) · Q4 minutes per course by category (languages 12 courses, 12.7k min/course vs data_ai 79.7k)
 - Q5 November churners, NOT IN active (78 people, not 191 ended rows: 109 are plan changes) · Q6 trial minutes buckets vs conversion, subquery + COALESCE (0 min 3.3% → 3h+ 61.4%)
 - Q7 upgrades/downgrades per month, LAG + PARTITION BY (upgrades 17 → 54 → 82 after Oct 1) · Q8 cohort retention, FIRST_VALUE (month-1 ~47% for Jun–Aug vs ~53% for Sep–Oct)
 Generator: `generators/week03_subscriptions.py 5` (seed 5, writes the CSVs to `docs/week-03/`). Banner is a PIL-drawn placeholder (`pictures/edora_banner.png`).
+
+## Week 04: Stores, Stock & Suppliers (built, solutions locked)
+Fictional "Bulba" (plant store chain, 5 stores around São Paulo: 3 street, 2 mall; stores also ship deliveries from their stockroom, same-day since 2026-10-01). Period 2026-09-01 → 2026-11-30. Tables `sales` (19,856 lines / 14,164 orders; one row per product in an order, `channel` in_store/delivery), `products` (41; category, supplier, unit_cost), `stores` (5; format, area_m2), `inventory` (18,655; end-of-day units per store × product × day), `purchase_orders` (853; expected_at vs received_at, NULL = not received).
+- Q1 orders/revenue/avg ticket by channel, COUNT DISTINCT order_id (delivery R$ 203 vs in-store R$ 123) · Q2 stock-out store-days, HAVING >= 30 (7 products, all GreenValley indoor plants)
+- Q3 margin by category (pots #2 revenue but 34.8% margin vs succulents 61.3%) · Q4 in-store revenue per m² (Pinheiros R$ 4,089 vs Mall Sul R$ 2,134)
+- Q5 dead stock, NOT IN November sales (4 products, ~R$ 15.4k at cost) · Q6 supplier scorecard, subquery + COALESCE for open POs (GreenValley 55.9% late, 7.8 days)
+- Q7 weekly delivery share, SUM() OVER (PARTITION BY week) (23–25% → 38–46%) · Q8 ABC analysis, running SUM / SUM() OVER () (16 of 41 products = 80%; 5 of 7 stock-out products are class A)
+Generator: `generators/week04_plant_retail.py 3` (seed 3, writes the CSVs to `docs/week-04/`). Banner is a PIL-drawn placeholder (`pictures/bulba_banner.png`), palette sage / forest green / terracotta.
 
 ## How pages are built
 `templates/week-NN.html` holds the page (questions/text in the `Q` array, PT+EN; no answers). Answers live in `solutions/`, which is **gitignored** (local only, never pushed): `week-NN-<theme>.sql` (split by `-- QN ---` markers) and `week-NN-takeaways.json` (`[{"en":[...],"pt":[...]}, …]`, one per question). `python build.py NN` writes `docs/week-NN/index.html` with solutions **locked** (hints only, no answers in the HTML). The following week, `python build.py NN --solutions` releases them. Never edit the docs HTML directly.
