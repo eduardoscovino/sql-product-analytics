@@ -1,0 +1,42 @@
+product_id,product_name,category,supplier,unit_cost,unit_price
+1,Monstera deliciosa,indoor_plants,GreenValley Nursery,38.52,89.90
+2,Fiddle leaf fig,indoor_plants,GreenValley Nursery,57.41,129.90
+3,Golden pothos,indoor_plants,GreenValley Nursery,17.33,39.90
+4,Snake plant,indoor_plants,GreenValley Nursery,26.63,59.90
+5,ZZ plant,indoor_plants,GreenValley Nursery,31.14,69.90
+6,Peace lily,indoor_plants,GreenValley Nursery,21.00,49.90
+7,Calathea,indoor_plants,GreenValley Nursery,27.17,64.90
+8,Philodendron brasil,indoor_plants,GreenValley Nursery,20.42,44.90
+9,Rubber plant,indoor_plants,GreenValley Nursery,34.31,79.90
+10,Boston fern,indoor_plants,GreenValley Nursery,23.51,54.90
+11,Lavender,outdoor_plants,Serra Flora,15.69,29.90
+12,Rosemary,outdoor_plants,Serra Flora,9.92,19.90
+13,Bougainvillea,outdoor_plants,Serra Flora,41.29,79.90
+14,Hibiscus,outdoor_plants,Serra Flora,29.88,59.90
+15,Lemon tree,outdoor_plants,Serra Flora,75.99,149.90
+16,Basil,outdoor_plants,Serra Flora,6.22,12.90
+17,Bonsai juniper,outdoor_plants,Serra Flora,96.23,189.90
+18,Succulent trio,succulents,Sol Cacti,13.75,34.90
+19,Echeveria,succulents,Sol Cacti,5.68,14.90
+20,Jade plant,succulents,Sol Cacti,9.69,24.90
+21,Aloe vera,succulents,Sol Cacti,11.56,29.90
+22,Mini cactus,succulents,Sol Cacti,3.60,9.90
+23,Air plant set,succulents,Sol Cacti,15.55,39.90
+24,Terracotta pot 15cm,pots,TerraCotta Co.,16.58,24.90
+25,White ceramic pot 20cm,pots,TerraCotta Co.,58.15,89.90
+26,Glazed ceramic pot 30cm,pots,TerraCotta Co.,119.46,189.90
+27,Self-watering pot,pots,TerraCotta Co.,47.82,69.90
+28,Hanging planter,pots,TerraCotta Co.,39.43,59.90
+29,Large floor planter,pots,TerraCotta Co.,168.54,249.90
+30,Terrarium kit large,pots,TerraCotta Co.,150.63,219.90
+31,Potting mix 5kg,soil_care,NutriSoil,10.17,24.90
+32,Organic fertilizer 1kg,soil_care,NutriSoil,14.55,34.90
+33,Cactus soil 2kg,soil_care,NutriSoil,7.88,19.90
+34,Neem oil spray,soil_care,NutriSoil,16.44,39.90
+35,Expanded clay 2kg,soil_care,NutriSoil,9.11,22.90
+36,Pruning shears,tools,GardenTools BR,50.33,69.90
+37,Watering can 1.5L,tools,GardenTools BR,35.74,49.90
+38,Gardening gloves,tools,GardenTools BR,19.80,29.90
+39,Plant mister,tools,GardenTools BR,23.20,34.90
+40,Moisture meter,tools,GardenTools BR,40.16,59.90
+41,Brass plant mister,tools,GardenTools BR,64.92,89.90

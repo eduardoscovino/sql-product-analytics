@@ -9,6 +9,7 @@ A weekly series of hands-on SQL cases for product analytics. Each week has one b
 | 01 | The Signup Funnel: traffic, channel quality, onboarding impact, goal tracking | [Open ▶](https://eduardoscovino.github.io/sql-product-analytics/week-01/) | [`docs/week-01`](docs/week-01/) |
 | 02 | Orders & Repeat Customers: real revenue, coupon cost, channel value, menu cleanup, repeat rate, time to 2nd order | [Open ▶](https://eduardoscovino.github.io/sql-product-analytics/week-02/) | [`docs/week-02`](docs/week-02/) |
 | 03 | The Subscription Health Check: MRR, trial conversion, engagement, churn, upgrades/downgrades, cohort retention | [Open ▶](https://eduardoscovino.github.io/sql-product-analytics/week-03/) | [`docs/week-03`](docs/week-03/) |
+| 04 | Stores, Stock & Suppliers: channel mix, category margin, sales per m², stock-outs, dead stock, supplier delays, ABC analysis | [Open ▶](https://eduardoscovino.github.io/sql-product-analytics/week-04/) | [`docs/week-04`](docs/week-04/) |
 
 ## Repository layout
 
